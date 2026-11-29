@@ -1,5 +1,5 @@
 {
-  "source": "benchmark.tex, table tab:TODO-cos",
+  "source": "benchmark.tex, table tab:100k-combined-cos1-k1",
   "models": [
     {
       "id": "biggan",

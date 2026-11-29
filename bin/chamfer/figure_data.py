@@ -33,13 +33,17 @@ Writes:
 The two image folders are emptied first. Images become WebP (quality 82), no
 larger than 256 px. Everything the charts draw comes from the export: the
 curves, the samples, each model's mean (the curve's centre of mass, which
-matches the mean over all samples to within 0.0005) and the length of the
-distance axis (the curves' range, rounded up to 0.1). Labels, model names and
+matches the mean over all samples to within 0.05) and the length of the
+distance axis (the curves' range, rounded up to 10). Labels, model names and
 colours stay as they are in the JSON files.
 
+The export gives raw distances (0 to about 1.3). The paper multiplies Chamfer
+values by 100, so every distance written here (curves, samples, means and the
+axis) is multiplied by SCALE to match its figures.
+
 Figure 10's means are the README's (its checks list each class and model's mean
-over all 1,000 samples). Its curves are wider and cut at 1.3, so their centre of
-mass falls short of the true mean by up to 0.001; the curve is used only for a
+over all 1,000 samples). Its curves are wider and cut at 130, so their centre of
+mass falls short of the true mean by up to 0.1; the curve is used only for a
 class and model the README does not list.
 
 Needs Pillow (pip install Pillow).
@@ -61,6 +65,17 @@ ROOT = Path(__file__).resolve().parents[2]
 SIZE = 256  # the longest side of a stored image, in px
 QUALITY = 82  # WebP quality
 CURVE_STEP = 2  # keep every n-th point of a curve; 1000 points become 500
+SCALE = 100  # the paper reports Chamfer distances multiplied by 100
+
+
+def dist(value):
+    """A sample's distance from the export, in the paper's units."""
+    return round(float(value) * SCALE, 3)
+
+
+def axis_end(x_end):
+    """The distance axis's length: the curves' end, rounded up to 10."""
+    return math.ceil(x_end / 10 - 1e-9) * 10
 
 
 def read_csv(path):
@@ -89,7 +104,7 @@ def curves(rows):
     """Each model's curve, thinned to every CURVE_STEP-th point, with its mean and range."""
     by_model = defaultdict(list)
     for row in rows:
-        by_model[row["model"]].append((float(row["x"]), float(row["percent"])))
+        by_model[row["model"]].append((float(row["x"]) * SCALE, float(row["percent"])))
     out = {}
     for model, pts in by_model.items():
         pts.sort()
@@ -97,7 +112,7 @@ def curves(rows):
         if kept[-1] != pts[-1]:
             kept.append(pts[-1])
         out[model] = {
-            "curve": [[round(x, 4), round(y, 3)] for x, y in kept],
+            "curve": [[round(x, 2), round(y, 3)] for x, y in kept],
             "mean": curve_mean(pts),  # from every point, before thinning
             "x_end": pts[-1][0],
         }
@@ -117,11 +132,10 @@ def load(json_path, curve_path, samples_by_model, note):
         if mid not in new_curves or mid not in samples_by_model:
             sys.exit(f"{json_path.name}: no curve or samples for model {mid!r} in the export")
         m["curve"] = new_curves[mid]["curve"]
-        m["mean"] = round(new_curves[mid]["mean"], 3)
+        m["mean"] = round(new_curves[mid]["mean"], 1)
         m["samples"] = sorted(samples_by_model[mid], key=lambda s: s["d"])
         print(f"  {m['name']:<12} {len(m['samples']):>3} samples, mean {m['mean']}")
-    # The distance axis runs to the end of the curves, rounded up to 0.1.
-    data["x_max"] = math.ceil(max(c["x_end"] for c in new_curves.values()) * 10 - 1e-9) / 10
+    data["x_max"] = axis_end(max(c["x_end"] for c in new_curves.values()))
     data.pop("y_ticks", None)  # the y axis now fits the curves (see the script)
     print(f"  distance axis 0 to {data['x_max']}")
     data["source"] = (
@@ -153,7 +167,7 @@ def load_classes(json_path, src10, out10, means):
     for row in read_csv(src10 / "fig10.csv"):
         cls, model = row["class"], row["model"]
         name = to_webp(src10 / cls / model / row["file"], out10 / cls / model / webp_name(row["file"]))
-        samples[(cls, model)].append({"file": f"{cls}/{model}/{name}", "d": round(float(row["distance"]), 5)})
+        samples[(cls, model)].append({"file": f"{cls}/{model}/{name}", "d": dist(row["distance"])})
     rows_by_class = defaultdict(list)
     for row in read_csv(src10 / "curves.csv"):
         rows_by_class[row["class"]].append(row)
@@ -165,18 +179,18 @@ def load_classes(json_path, src10, out10, means):
             if m["id"] not in new_curves or key not in samples:
                 sys.exit(f"{json_path.name}: no curve or samples for {c['id']!r} / {m['id']!r} in the export")
             m["curve"] = new_curves[m["id"]]["curve"]
-            m["mean"] = round(means.get(key, new_curves[m["id"]]["mean"]), 3)
+            m["mean"] = round(means[key] * SCALE if key in means else new_curves[m["id"]]["mean"], 1)
             m["samples"] = sorted(samples[key], key=lambda s: s["d"])
             x_end = max(x_end, new_curves[m["id"]]["x_end"])
             source = "" if key in means else " (from the curve: not in the README)"
             print(f"  {c['name']:<16} {m['name']:<11} {len(m['samples']):>3} samples, mean {m['mean']}{source}")
-    data["x_max"] = math.ceil(x_end * 10 - 1e-9) / 10
+    data["x_max"] = axis_end(x_end)
     data["source"] = (
         "Figure 10 of the paper; curves and samples from the paper's export "
         "(sample_interpret/export_figure_data.py), loaded by bin/chamfer/figure_data.py"
     )
     data["samples_note"] = (
-        "One generated sample drawn at random (seed 0) from each of 25 equal bins of distance in [0, 1.3), "
+        "One generated sample drawn at random (seed 0) from each of 25 equal bins of distance in [0, 130), "
         "per class and model; "
         "file is relative to the images folder."
     )
@@ -196,13 +210,13 @@ def main():
     for row in read_csv(src / "fig11" / "fig11.csv"):
         model = row["model"]
         name = to_webp(src / "fig11" / model / row["file"], out11 / model / webp_name(row["file"]))
-        samples11[model].append({"file": f"{model}/{name}", "d": round(float(row["distance"]), 5)})
+        samples11[model].append({"file": f"{model}/{name}", "d": dist(row["distance"])})
     print("Figure 11:")
     load(
         ROOT / "_data" / "chamfer" / "fidelity_density.json",
         src / "fig11" / "curves.csv",
         samples11,
-        "One generated sample drawn at random (seed 0) from each 0.01-wide bin of distance in [0, 0.8); "
+        "One generated sample drawn at random (seed 0) from each 1-wide bin of distance in [0, 80); "
         "file is relative to the images folder.",
     )
 
@@ -218,14 +232,14 @@ def main():
             done_real[real] = to_webp(src / "fig12" / "real" / real, out12 / "real" / webp_name(real))
         gen = to_webp(src / "fig12" / model / row["generated_file"], out12 / model / webp_name(row["generated_file"]))
         samples12[model].append(
-            {"file": f"{model}/{gen}", "real": f"real/{done_real[real]}", "d": round(float(row["distance"]), 5)}
+            {"file": f"{model}/{gen}", "real": f"real/{done_real[real]}", "d": dist(row["distance"])}
         )
     print("Figure 12:")
     load(
         ROOT / "_data" / "chamfer" / "coverage_density.json",
         src / "fig12" / "curves.csv",
         samples12,
-        "One real image drawn at random (seed 0) from each 0.01-wide bin of distance in [0, 0.8), "
+        "One real image drawn at random (seed 0) from each 1-wide bin of distance in [0, 80), "
         "with the model's generated sample nearest to it; real and file are relative to the images folder.",
     )
 

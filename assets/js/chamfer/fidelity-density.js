@@ -31,7 +31,7 @@
     for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
   };
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  const fmt = (v) => v.toFixed(3);
+  const fmt = (v) => v.toFixed(1); // distances are the paper's, multiplied by 100: one decimal, as in its figures
   // A round tick step giving about n ticks across a span.
   const niceStep = (span, n) => {
     const raw = span / Math.max(1, n);
@@ -441,7 +441,7 @@
         const gx = x + (i ? 2.5 : -2.5);
         set(g, { x1: gx, x2: gx, y1: L.axisY - 3.5, y2: L.axisY + 3.5 });
       });
-      marker.setAttribute("aria-valuenow", q.toFixed(3));
+      marker.setAttribute("aria-valuenow", q.toFixed(1));
       marker.setAttribute("aria-valuetext", fmt(q));
     }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turn the paper's model benchmark table into the Chamfer chart's data.
 
-Reads the LaTeX table (by default the one labelled tab:TODO-cos) and
+Reads the LaTeX table (by default the one labelled tab:100k-combined-cos1-k1) and
 writes _data/chamfer/models.json, which the ranking chart on the Chamfer page
 draws from. Re-run it whenever the table changes; never edit the JSON by hand.
 
@@ -141,7 +141,7 @@ def parse(tex, label):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("tex", type=Path, help="the .tex file with the table")
-    parser.add_argument("--label", default="tab:TODO-cos", help="the table's \\label (default: %(default)s)")
+    parser.add_argument("--label", default="tab:100k-combined-cos1-k1", help="the table's \\label (default: %(default)s)")
     parser.add_argument("--out", type=Path, default=OUT, help="where to write the JSON (default: _data/chamfer/models.json)")
     args = parser.parse_args()
 
