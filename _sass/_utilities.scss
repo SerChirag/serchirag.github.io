@@ -600,6 +600,12 @@ figure.cover {
   }
 }
 
+// Wide equations scroll sideways on narrow screens. Scrolling one way lets the
+// box scroll the other way too, and tall delimiters (\left[ ... \right]) stick
+// out by a fraction of a pixel, which made the equation scroll up and down. A
+// little padding makes room for them, and vertical scrolling is switched off.
 mjx-container[jax="CHTML"][display="true"] {
   overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.2em 0;
 }

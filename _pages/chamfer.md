@@ -163,7 +163,7 @@ $$
 d(P_n,Q_m) = \mathbb{E}_{x \sim P_n}\left[\frac{1}{K}\sum_{j=1}^{K} \lVert f(x) - f(y_{j}^{*}) \rVert_{2} \right],
 $$
 
-where $$y_{1}^{*}, \ldots, y_{K}^{*}$$ are the $$K$$ nearest neighbors of $$x$$ in $$Q_m$$, ordered by distance in feature space.
+where $$y_{1}^{*}, \ldots, y_{K}^{*}$$ are the $$K$$ nearest neighbors of $$x$$ in $$Q_m$$, ordered by distance in feature space $$f$$.
 
 ### Chamfer-Fidelity
 

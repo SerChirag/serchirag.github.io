@@ -282,6 +282,12 @@
       line-height: 1.45;
       color: var(--global-text-color);
     }
+    /* Always at least two lines tall (2 x the 1.45 line height), so a shorter
+       comment doesn't make the box, and everything below it, jump. */
+    .nnx-says-text {
+      display: block;
+      min-height: 2.9em;
+    }
     .nnx[data-level='0'] {
       --nnx-level: var(--nnx-good);
     }
