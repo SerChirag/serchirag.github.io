@@ -44,9 +44,9 @@ colors:
 # The models shown when the page opens, and under "Paper's Figure 9".
 figure:
   - stylegan-xl
-  - drift-b
+  - drifting-b
   - imf-b-2
-  - drift-l
+  - drifting-l
   - imm-4-steps
   - imf-m-2
   - imm-8-steps

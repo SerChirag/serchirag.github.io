@@ -47,7 +47,13 @@
     return node;
   };
   const setAttrs = (node, attrs) => Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
-  const fmt = (v) => (v == null ? "–" : v.toFixed(Math.abs(v) < 1 ? 3 : 2));
+  // Rounds half up on the decimal value, as the paper's table does (68.955 → 68.96); toFixed alone
+  // works on the binary value and would give 68.95.
+  const fmt = (v) => {
+    if (v == null) return "–";
+    const d = Math.abs(v) < 1 ? 3 : 2;
+    return Number(`${Math.round(`${v}e${d}`)}e-${d}`).toFixed(d);
+  };
   const paramsText = (p) => (p >= 1000 ? `${+(p / 1000).toFixed(1)}B params` : `${p}M params`);
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const overlap = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
