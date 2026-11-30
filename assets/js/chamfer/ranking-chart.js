@@ -68,7 +68,8 @@
 
   function setup(root) {
     const data = JSON.parse(root.querySelector(".rk-data").textContent);
-    const models = data.models || [];
+    const leftOut = new Set(data.left_out || []); // in the table but not on the chart (_data/chamfer/chart.yml)
+    const models = (data.models || []).filter((m) => !leftOut.has(m.id));
     if (!models.length) return;
     const byId = new Map(models.map((m) => [m.id, m]));
 
@@ -208,27 +209,31 @@
 
     const emptyEl = el("div", "rk-empty", plot, "No models selected.");
 
+    // Bubbles are drawn largest first, so a small model is never hidden under a big one.
     const dots = new Map();
-    models.forEach((m) => {
-      const g = svg("g", { class: "rk-dot rk-off", tabindex: "-1", role: "button" }, dotsG);
-      paint(g, colorOf.get(m.id));
-      g.setAttribute("aria-label", `${m.name}: Chamfer-Coverage ${fmt(m.chamfer_cov)}, Chamfer-Fidelity ${fmt(m.chamfer_fid)}`);
-      if (m.params == null) g.classList.add("rk-unknown"); // no parameter count: a dashed bubble of middling size
-      const shape = svg("circle", { class: "rk-mark" }, g);
-      const ring = svg("circle", { class: "rk-ring" }, g);
-      const leader = svg("line", { class: "rk-leader rk-hidden" }, leadersG);
-      const label = svg("text", { class: "rk-label rk-hidden", "dominant-baseline": "central" }, labelsG);
-      label.textContent = m.name;
-      paint(label, colorOf.get(m.id));
-      g.addEventListener("focus", () => hover(m.id));
-      g.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          togglePin(m.id);
-        }
+    const bySize = (m) => (m.params == null ? 500 : m.params);
+    [...models]
+      .sort((a, b) => bySize(b) - bySize(a))
+      .forEach((m) => {
+        const g = svg("g", { class: "rk-dot rk-off", tabindex: "-1", role: "button" }, dotsG);
+        paint(g, colorOf.get(m.id));
+        g.setAttribute("aria-label", `${m.name}: Chamfer-Coverage ${fmt(m.chamfer_cov)}, Chamfer-Fidelity ${fmt(m.chamfer_fid)}`);
+        if (m.params == null) g.classList.add("rk-unknown"); // no parameter count: a dashed bubble of middling size
+        const shape = svg("circle", { class: "rk-mark" }, g);
+        const ring = svg("circle", { class: "rk-ring" }, g);
+        const leader = svg("line", { class: "rk-leader rk-hidden" }, leadersG);
+        const label = svg("text", { class: "rk-label rk-hidden", "dominant-baseline": "central" }, labelsG);
+        label.textContent = m.name;
+        paint(label, colorOf.get(m.id));
+        g.addEventListener("focus", () => hover(m.id));
+        g.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            togglePin(m.id);
+          }
+        });
+        dots.set(m.id, { m, g, shape, ring, label, leader, x: 0, y: 0, r: 0, placed: false, far: false, fallback: null });
       });
-      dots.set(m.id, { m, g, shape, ring, label, leader, x: 0, y: 0, r: 0, placed: false, far: false, fallback: null });
-    });
 
     let W = 0; // chart width and height, in px
     let H = 0;
@@ -246,9 +251,13 @@
 
     // The chart and the panel fit in the window together. On a wide screen the
     // filters and the panel sit beside the chart and share its height, and the
-    // chart stands tall, as in the paper. On a narrower one the filters sit
-    // above it and the panel below, and the chart takes what they leave.
+    // chart stands a little taller than wide, as in the paper, but takes no more
+    // than FILL of the window's height, so the text around it stays in view. On
+    // a narrower one the filters sit above it and the panel below, and the chart
+    // takes what they leave.
     const wide = window.matchMedia("(min-width: 860px)");
+    const TALL = 1.2; // on a wide screen, the chart's height is at most this times its width
+    const FILL = 0.85; // and at most this share of the window below the navbar
     function chartHeight() {
       const nav = document.getElementById("navbar");
       const top = nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;
@@ -258,7 +267,7 @@
       const frame =
         parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
       const room = window.innerHeight - top - bottom - frame - 16;
-      if (wide.matches) return Math.round(Math.max(420, Math.min(W * 1.6, room)));
+      if (wide.matches) return Math.round(Math.max(420, Math.min(W * TALL, room * FILL)));
       const gap = parseFloat(getComputedStyle(root.querySelector(".rk-body")).rowGap);
       const others = root.querySelector(".rk-controls").offsetHeight + panel.offsetHeight + 2 * gap;
       return Math.round(Math.max(260, Math.min(W * 1.25, room - others)));
@@ -271,7 +280,7 @@
       PH = H - M.top - M.bottom;
       setAttrs(chart, { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
       setAttrs(clipRect, { x: M.left, y: M.top, width: PW, height: PH });
-      rScale = ((Math.min(Math.sqrt(W * H), 640) / 560) * 22) / Math.sqrt(2000); // a 2B model gets a 22px radius in a chart of 560 x 560px
+      rScale = ((Math.min(Math.sqrt(W * H), 640) / 560) * 15) / Math.sqrt(2000); // a 2B model gets a 15px radius in a chart of 560 x 560px
       dots.forEach((d) => {
         d.r = radius(d.m);
         d.shape.setAttribute("r", d.r);
@@ -393,7 +402,8 @@
       });
       order.forEach((o) => {
         const w = textWidth(o.m.name);
-        const options = [...candidates(o, w, 15, 0), ...candidates(o, w, 15, 16)];
+        // Beside the bubble first, then further out with a leader, so a crowded bubble still gets its label.
+        const options = [0, 16, 32, 48].flatMap((extra) => candidates(o, w, 15, extra));
         const spot = options.find((c) => inBounds(c) && !taken.some((t) => t.id !== o.m.id && overlap(t, c)));
         if (spot) {
           taken.push({ id: "label", ...spot });

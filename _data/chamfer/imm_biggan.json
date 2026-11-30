@@ -1,0 +1,23 @@
+{
+  "models": ["biggan", "imm-1-step"],
+  "classes": [
+    {
+      "id": 607,
+      "name": "jack-o'-lantern"
+    },
+    {
+      "id": 980,
+      "name": "volcano"
+    },
+    {
+      "id": 985,
+      "name": "daisy"
+    },
+    {
+      "id": 945,
+      "name": "bell pepper"
+    }
+  ],
+  "size": [1040, 391],
+  "source": "the paper's fig:dist-confusion and fig:dist-confusion-extra (Chamfer-Overleaf/figures/grids_3x10); loaded by bin/chamfer/imm_biggan.py"
+}

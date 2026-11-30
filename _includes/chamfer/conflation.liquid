@@ -1,0 +1,198 @@
+{%- comment -%}
+  Conflation figure: the paper's Figure 1 with real scores. Three models against
+  the same eight Gaussians of real samples. Model A matches them; Model B strays
+  off them; Model C covers only four of the eight. Under each model, its MMD;
+  Model B's and Model C's are equal, and a bracket joins them. Drawn by
+  assets/js/chamfer/conflation.js, which makes the points (from a fixed seed)
+  and works out the scores.
+
+  Parameters, all optional:
+    id       the box's link target (default conflation: /chamfer/#conflation)
+    caption  a caption under the box
+
+  The words (model names and notes, the score label, the line under the bracket,
+  the legend) are in _data/chamfer/conflation.yml. The frame and the small
+  capitals label come from chamfer/controls.liquid.
+{%- endcomment -%}
+{% include chamfer/controls.liquid %}
+{%- assign cnf_text = site.data.chamfer.conflation -%}
+{%- unless cnf_assets_added %}
+  <style>
+    .cnf {
+      --cnf-real: #2f80ed;
+      --cnf-gen: #f08a2c;
+      --cnf-panel: rgba(128, 128, 128, 0.07);
+      --cnf-panel: color-mix(in srgb, var(--global-text-color) 5%, transparent);
+    }
+    /* Names, notes, plots and scores in rows, one column per model; the bracket and
+       its line span Models B and C, and the legend sits on that line under Model A. */
+    .cnf-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 1.25rem;
+    }
+    body d-article .cnf-name {
+      margin: 0;
+      text-align: center;
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--global-text-color);
+    }
+    body d-article .cnf-note {
+      margin: 0.15rem 0 0.65rem;
+      text-align: center;
+      font-size: 0.8rem;
+      line-height: 1.35;
+      color: var(--global-text-color-light);
+    }
+    .cnf-plot {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      border-radius: 10px;
+      background: var(--cnf-panel);
+    }
+    .cnf-score {
+      justify-self: center;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      box-sizing: border-box;
+      height: 1.9rem;
+      margin-top: 0.75rem;
+      padding: 0 0.95rem;
+      border: 1px solid var(--global-divider-color);
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    body d-article .cnf-value {
+      font-size: 0.95rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--global-text-color);
+    }
+    .cnf-bracket {
+      grid-column: 2 / 4;
+      grid-row: 5;
+      height: 0.6rem;
+      margin: 0.6rem 22% 0;
+      border: 1.5px solid var(--global-text-color-light);
+      border-top: none;
+      border-radius: 0 0 6px 6px;
+    }
+    body d-article .cnf-same {
+      grid-column: 2 / 4;
+      grid-row: 6;
+      align-self: baseline;
+      margin: 0.4rem 0 0;
+      text-align: center;
+      font-size: 0.85rem;
+      line-height: 1.35;
+      color: var(--global-text-color-light);
+    }
+    body d-article .cnf-legend {
+      grid-column: 1;
+      grid-row: 6;
+      align-self: baseline;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.25rem 1.25rem;
+      margin: 0.4rem 0 0;
+      font-size: 0.75rem;
+      line-height: 1.35;
+      color: var(--global-text-color-light);
+    }
+    /* Too narrow for both keys on one line under Model A: one above the other, swatches aligned. */
+    @media (max-width: 720px) {
+      body d-article .cnf-legend {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-self: center;
+      }
+    }
+    .cnf-legend span::before {
+      content: '';
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 0.4rem;
+      vertical-align: -1px;
+    }
+    .cnf-legend .cnf-key-real::before {
+      background: var(--cnf-real);
+    }
+    .cnf-legend .cnf-key-gen::before {
+      border-radius: 50%;
+      background: var(--cnf-gen);
+    }
+    /* Drawing. Units are the clusters': they sit on a circle of radius 1. The
+       generated dots are small and see-through, so the real squares under them
+       still show. */
+    .cnf-real {
+      fill: var(--cnf-real);
+    }
+    .cnf-gen {
+      fill: var(--cnf-gen);
+      opacity: 0.75;
+    }
+    @media (max-width: 560px) {
+      .cnf-grid {
+        column-gap: 0.5rem;
+      }
+      body d-article .cnf-name {
+        font-size: 0.9rem;
+      }
+      body d-article .cnf-note {
+        font-size: 0.7rem;
+      }
+      .cnf-score {
+        gap: 0.3rem;
+        padding: 0 0.6rem;
+      }
+      .cnf-score .ch-label {
+        font-size: 0.6rem;
+      }
+      body d-article .cnf-value {
+        font-size: 0.85rem;
+      }
+      .cnf-bracket {
+        margin-left: 18%;
+        margin-right: 18%;
+      }
+    }
+  </style>
+{%- endunless %}
+<div id="{{ include.id | default: 'conflation' }}" class="cnf ch-box l-page" data-conflation>
+  <div class="cnf-grid">
+    {%- for m in cnf_text.models %}
+      <p class="cnf-name">{{ m.name }}</p>
+    {%- endfor %}
+    {%- for m in cnf_text.models %}
+      <p class="cnf-note">{{ m.note }}</p>
+    {%- endfor %}
+    {%- for m in cnf_text.models %}
+      <svg class="cnf-plot" viewBox="-1.45 -1.45 2.9 2.9" role="img" aria-label="{{ m.name }}: {{ m.note }}"></svg>
+    {%- endfor %}
+    {%- for m in cnf_text.models %}
+      <div class="cnf-score">
+        <span class="ch-label">{{ cnf_text.score }}</span><span class="cnf-value">–</span>
+      </div>
+    {%- endfor %}
+    <div class="cnf-bracket" aria-hidden="true"></div>
+    <p class="cnf-same">{{ cnf_text.same }}</p>
+    <p class="cnf-legend">
+      <span class="cnf-key-real">{{ cnf_text.real }}</span>
+      <span class="cnf-key-gen">{{ cnf_text.generated }}</span>
+    </p>
+  </div>
+</div>
+{%- if include.caption %}
+  <div class="caption ch-caption">{{ include.caption }}</div>
+{%- endif %}
+{%- unless cnf_assets_added %}
+  <script defer src="{{ '/assets/js/chamfer/conflation.js' | relative_url }}"></script>
+  {%- assign cnf_assets_added = true -%}
+{%- endunless %}

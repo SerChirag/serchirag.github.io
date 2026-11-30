@@ -4,7 +4,8 @@
   metric's numbered steps, highlights the one being carried out, narrates it in
   a commentary line, and ends on the value. Drawn by assets/js/chamfer/pentagon-sim.js, which also builds the
   tabs. Use it anywhere in a page with an include tag for
-  chamfer/pentagon-sim.liquid; pass caption="..." to put a caption under it.
+  chamfer/pentagon-sim.liquid; pass caption="..." to put a caption under it, and
+  id="..." to change its link target (default pentagon: /chamfer/#pentagon).
   The frame, tabs and Replay button come from chamfer/controls.liquid.
 {%- endcomment -%}
 {% include chamfer/controls.liquid %}
@@ -408,7 +409,7 @@
   }
 </style>
 
-<div class="psim ch-box l-page" data-pentagon-sim>
+<div id="{{ include.id | default: 'pentagon' }}" class="psim ch-box l-page" data-pentagon-sim>
   <div class="psim-tabs" role="tablist" aria-label="Choose a metric"></div>
   <div class="psim-body">
     <svg

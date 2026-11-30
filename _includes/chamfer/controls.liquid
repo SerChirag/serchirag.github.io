@@ -7,7 +7,8 @@
   per page.
 
   Classes:
-    ch-box      a figure's frame; ch-caption is the caption under it
+    ch-box      a figure's frame, with an id to link to; ch-caption is the
+                caption under it
     ch-btn      a button: an action, a filter chip, or a tab (the picked one
                 has aria-selected="true" and is filled)
     ch-select   a wrapper round a <select>; it draws the chevron
@@ -22,14 +23,25 @@
       padding: 1rem 1.25rem;
       border: 1px solid var(--global-divider-color);
       border-radius: 14px;
+      scroll-margin-top: 66px; /* a link to the box stops below the fixed navbar, as headings do */
     }
+    /* A caption reads left to right like the text, inset by the box's border (the
+       1px margin) and padding, so its lines start and end where the figure inside
+       the box does. No calc(): the production minifier breaks arithmetic in it. */
     body d-article .ch-caption {
       margin-top: -1.25rem;
+      margin-left: 1px;
+      margin-right: 1px;
+      padding: 0 1.25rem;
+      text-align: left;
       color: var(--global-text-color-light);
     }
     @media (max-width: 640px) {
       .ch-box {
         padding: 0.9rem 0.75rem;
+      }
+      body d-article .ch-caption {
+        padding: 0 0.75rem;
       }
     }
     .ch-field {

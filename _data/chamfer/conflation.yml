@@ -1,0 +1,21 @@
+# The words of the conflation figure on the Chamfer page
+# (_includes/chamfer/conflation.liquid). Edit freely; the points and the scores
+# are made by assets/js/chamfer/conflation.js.
+#
+#   models     one per panel, left to right: name (the title) and note (the line
+#              under it). Keep notes short: on a phone each panel is a third of
+#              the screen wide.
+#   score      the label in front of each model's score
+#   same       the line under the bracket that joins Model B's and Model C's scores
+#   real, generated   the legend
+models:
+  - name: Model A
+    note: High fidelity, high coverage
+  - name: Model B
+    note: Low fidelity, high coverage
+  - name: Model C
+    note: High fidelity, low coverage
+score: MMD
+same: Same score, different problems
+real: Real samples
+generated: Generated samples

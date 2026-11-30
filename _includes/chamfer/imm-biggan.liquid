@@ -1,0 +1,167 @@
+{%- comment -%}
+  BigGAN against IMM (1 step): the paper's fig:dist-confusion and
+  fig:dist-confusion-extra. For one ImageNet class at a time, 24 random samples
+  from each model, side by side, each under its name and FID; a click on a grid
+  zooms it (the site's medium-zoom). The reader picks the class; while the
+  figure is on screen it moves through the classes by itself until the reader
+  picks one or zooms. Driven by assets/js/chamfer/imm-biggan.js.
+
+  Parameters:
+    caption    optional; a caption under the box
+    id         the box's link target (default imm-biggan)
+
+  The classes and images are in _data/chamfer/imm_biggan.json, written by
+  bin/chamfer/imm_biggan.py; each model's name and FID come from
+  _data/chamfer/models.json.
+{%- endcomment -%}
+{% include chamfer/controls.liquid %}
+{%- assign ibg = site.data.chamfer.imm_biggan -%}
+{%- assign ibg_id = include.id | default: 'imm-biggan' -%}
+{%- assign ibg_images = '/assets/img/chamfer/imm-biggan/' | relative_url -%}
+{%- unless ibg_assets_added %}
+  <style>
+    .ibg-classes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+    }
+    /* The two models side by side, as in the paper; on a phone, one above the other. */
+    .ibg-models {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    @media (max-width: 640px) {
+      .ibg-models {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .ibg-model {
+      margin: 0;
+    }
+    .ibg-head {
+      display: flex;
+      align-items: baseline;
+      gap: 0.6rem;
+      margin-bottom: 0.4rem;
+      font-size: 0.95rem;
+      line-height: 1.3;
+      color: var(--global-text-color);
+    }
+    .ibg-fid {
+      font-variant-numeric: tabular-nums;
+      color: var(--global-text-color-light);
+    }
+    /* The class's grid fades in over the last one; each grid keeps its place, so nothing below moves. */
+    .ibg-grid {
+      position: relative;
+      display: grid;
+      overflow: hidden;
+      border-radius: 6px;
+      background: rgba(127, 127, 127, 0.12);
+    }
+    .ibg-grid img {
+      grid-area: 1 / 1;
+      display: block;
+      width: 100%;
+      height: auto;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+    }
+    /* Only the shown grid takes the click, which zooms it (the site's medium-zoom, via data-zoomable). */
+    .ibg-grid img.ibg-on {
+      opacity: 1;
+      pointer-events: auto;
+      cursor: zoom-in;
+    }
+    /* A magnifier in the corner, so the zoom can be found. */
+    .ibg-zoom {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      display: grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      color: #fff;
+      background: rgba(0, 0, 0, 0.55);
+      opacity: 0.8;
+      transition: opacity 0.15s ease;
+      pointer-events: none;
+    }
+    .ibg-grid:hover .ibg-zoom {
+      opacity: 1;
+    }
+    .ibg-zoom svg {
+      display: block;
+      width: 15px;
+      height: 15px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ibg-grid img {
+        transition: none;
+      }
+    }
+  </style>
+{%- endunless %}
+<div id="{{ ibg_id }}" class="ibg ch-box l-page" data-imm-biggan>
+  <div class="ibg-classes" role="tablist" aria-label="ImageNet class">
+    {%- for c in ibg.classes %}
+      <button
+        type="button"
+        class="ch-btn"
+        role="tab"
+        {% if forloop.first %}
+          aria-selected="true" tabindex="0"
+        {% else %}
+          aria-selected="false" tabindex="-1"
+        {% endif %}
+      >
+        {{ c.name }}
+      </button>
+    {%- endfor %}
+  </div>
+  <div class="ibg-models">
+    {%- for mid in ibg.models %}
+      {%- assign m = site.data.chamfer.models.models | where: 'id', mid | first %}
+      <figure class="ibg-model">
+        <figcaption class="ibg-head">
+          <strong>{{ m.name }}</strong><span class="ibg-fid">FID {{ m.fid | round: 2 }}</span>
+        </figcaption>
+        <div class="ibg-grid" style="aspect-ratio: {{ ibg.size[0] }} / {{ ibg.size[1] }}">
+          {%- for c in ibg.classes %}
+            {%- capture ibg_src %}{{ ibg_images }}{{ mid }}/{{ c.id }}.webp{% endcapture %}
+            {%- if forloop.first %}
+              <img
+                class="ibg-on"
+                src="{{ ibg_src }}"
+                alt="{{ m.name }}, {{ c.name }}"
+                width="{{ ibg.size[0] }}"
+                height="{{ ibg.size[1] }}"
+                loading="lazy"
+                data-zoomable
+              >
+            {%- else %}
+              <img data-src="{{ ibg_src }}" alt="{{ m.name }}, {{ c.name }}" width="{{ ibg.size[0] }}" height="{{ ibg.size[1] }}" data-zoomable>
+            {%- endif %}
+          {%- endfor %}
+          <span class="ibg-zoom" aria-hidden="true">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <circle cx="6.8" cy="6.8" r="4.6" /><path d="M10.3 10.3L14 14M6.8 4.7v4.2M4.7 6.8h4.2" />
+            </svg>
+          </span>
+        </div>
+      </figure>
+    {%- endfor %}
+  </div>
+</div>
+{%- if include.caption %}
+  <div class="caption ch-caption">{{ include.caption }}</div>
+{%- endif %}
+{%- unless ibg_assets_added %}
+  <script defer src="{{ '/assets/js/chamfer/imm-biggan.js' | relative_url }}"></script>
+  {%- assign ibg_assets_added = true -%}
+{%- endunless %}

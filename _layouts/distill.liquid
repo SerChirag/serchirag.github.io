@@ -95,45 +95,50 @@
     {% endif %}
   </head>
 
-  <d-front-matter>
-    <script async type="text/json">
-      {
-            "title": "{{ page.title }}",
-            "description": "{{ page.description }}",
-            "published": "{{ page.date | date: '%B %d, %Y' }}",
-            "authors": [
-              {% for author in page.authors %}
-              {
-                "author": "{{ author.name }}",
-                "authorURL": "{{ author.url }}",
-                "affiliations": [
+  <body class="{% if site.navbar_fixed %}fixed-top-nav{% endif %} {% unless site.footer_fixed %}sticky-bottom-footer{% endunless %}">
+    <!--
+      Inside <body>, not before it: an element between </head> and <body> makes
+      the browser open the body early, and the minifier then drops this tag's
+      classes. Without fixed-top-nav the page starts with no room for the navbar
+      and moves down 50px once progress-bar.js pads it, carrying a #link with it.
+    -->
+    <d-front-matter>
+      <script async type="text/json">
+        {
+              "title": "{{ page.title }}",
+              "description": "{{ page.description }}",
+              "published": "{{ page.date | date: '%B %d, %Y' }}",
+              "authors": [
+                {% for author in page.authors %}
+                {
+                  "author": "{{ author.name }}",
+                  "authorURL": "{{ author.url }}",
+                  "affiliations": [
+                    {
+                      "name": "{{ author.affiliations.name }}",
+                      "url": "{{ author.affiliations.url }}"
+                    }
+                  ]
+                }{% if forloop.last == false %},{% endif %}
+                {% endfor %}
+              ],
+              "katex": {
+                "delimiters": [
                   {
-                    "name": "{{ author.affiliations.name }}",
-                    "url": "{{ author.affiliations.url }}"
+                    "left": "$",
+                    "right": "$",
+                    "display": false
+                  },
+                  {
+                    "left": "$$",
+                    "right": "$$",
+                    "display": true
                   }
                 ]
-              }{% if forloop.last == false %},{% endif %}
-              {% endfor %}
-            ],
-            "katex": {
-              "delimiters": [
-                {
-                  "left": "$",
-                  "right": "$",
-                  "display": false
-                },
-                {
-                  "left": "$$",
-                  "right": "$$",
-                  "display": true
-                }
-              ]
+              }
             }
-          }
-    </script>
-  </d-front-matter>
-
-  <body class="{% if site.navbar_fixed %}fixed-top-nav{% endif %} {% unless site.footer_fixed %}sticky-bottom-footer{% endunless %}">
+      </script>
+    </d-front-matter>
     <!-- Header -->
     {% include header.liquid %}
 

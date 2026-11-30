@@ -18,10 +18,20 @@ families:
   - id: fd-loss-variants
     short: FD variants
 
+# Models in the paper's table that the chart leaves out altogether: not drawn,
+# not in the Models menu. Kept here rather than deleted from models.json, so the
+# table script can rewrite that file without bringing them back.
+left_out:
+  - llamagen-l
+  - open-magvit2-xl
+  - rar-xl
+  - randar-xl
+  - titok-l32
+
 # Each model's colour, as in the paper's Figure 9 (Chamfer/scripts/bubble_portrait.py):
 # a model takes the colour of the first entry whose text its name contains, so
-# "JiT-H + FD-loss (SIM)" is coloured as JiT. The last five lines are not in the
-# paper's figure; they take shades of the autoregressive pink.
+# "JiT-H + FD-loss (SIM)" is coloured as JiT. The last five lines are for the
+# left-out models above (shades of the autoregressive pink), in case they return.
 colors:
   - { match: BigGAN, color: "#8D6E63" }
   - { match: StyleGAN, color: "#8D6E63" }

@@ -170,6 +170,9 @@
           return text.neighbours + ", " + (k + 1) + " of 3, distance " + n.d.toFixed(2);
         })
       );
+      // The first comment goes in at once, not when the images arrive: it runs to two or
+      // three lines, and filling it late would push down everything below (and a link to it).
+      if (!animate) comment(cls, text.levels[state.l]);
       Promise.all(
         srcs.map(function (f, k) {
           return load(url(f), alts[k]);

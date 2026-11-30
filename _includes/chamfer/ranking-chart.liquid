@@ -12,7 +12,8 @@
   sit in assets/img/chamfer/samples/<model id>/ (closest-01.webp, ...,
   farthest-01.webp, ...), copied there by bin/chamfer/samples.py. Drawn by
   assets/js/chamfer/ranking-chart.js.
-  Pass caption="..." to put a caption under it. The frame, the filter chips,
+  Pass caption="..." to put a caption under it, and id="..." to change its link
+  target (default ranking: /chamfer/#ranking). The frame, the filter chips,
   the Models menu and the zoom buttons come from chamfer/controls.liquid.
 {%- endcomment -%}
 {%- assign rk_samples = site.static_files | where_exp: 'f', "f.path contains '/assets/img/chamfer/samples/'" | map: 'path' -%}
@@ -456,7 +457,7 @@
   }
 </style>
 
-<div class="rk ch-box l-page" data-ranking-chart>
+<div id="{{ include.id | default: 'ranking' }}" class="rk ch-box l-page" data-ranking-chart>
   <div class="rk-body">
     <div class="rk-controls">
       <div class="rk-filters" role="group" aria-label="Choose models">
@@ -474,6 +475,7 @@
     {
       "families": {{ site.data.chamfer.chart.families | jsonify }},
       "figure": {{ site.data.chamfer.chart.figure | jsonify }},
+      "left_out": {{ site.data.chamfer.chart.left_out | jsonify }},
       "colors": {{ site.data.chamfer.chart.colors | jsonify }},
       "models": {{ site.data.chamfer.models.models | jsonify }},
       "samples": {{ rk_samples | jsonify }},

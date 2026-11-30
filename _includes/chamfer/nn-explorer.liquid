@@ -12,6 +12,8 @@
                coverage (a real query, generated neighbours; Figure 7).
                Default fidelity.
     caption    optional; a caption under the box
+    id         the box's link target (default nn-fidelity or nn-coverage,
+               so /chamfer/#nn-fidelity links to it)
 
   The images and distances are in _data/chamfer/nn_examples.json, written by
   bin/chamfer/nn_examples.py. The words are in _data/chamfer/nn_text.yml.
@@ -20,6 +22,7 @@
 {%- endcomment -%}
 {% include chamfer/controls.liquid %}
 {%- assign nnx_dir = include.direction | default: 'fidelity' -%}
+{%- assign nnx_id = 'nn-' | append: nnx_dir -%}
 {%- assign nnx_text = site.data.chamfer.nn_text[nnx_dir] -%}
 {%- unless nnx_assets_added %}
   <style>
@@ -129,6 +132,7 @@
     }
     .nnx-tile {
       display: grid;
+      aspect-ratio: 1; /* square before its image arrives, so nothing below moves (or a link to it) */
       padding: 3px;
       border: 2px solid var(--nnx-n);
       border-radius: 8px;
@@ -308,7 +312,7 @@
     }
   </style>
 {%- endunless %}
-<div class="nnx ch-box l-page" data-nn-explorer data-direction="{{ nnx_dir }}" data-level="0">
+<div id="{{ include.id | default: nnx_id }}" class="nnx ch-box l-page" data-nn-explorer data-direction="{{ nnx_dir }}" data-level="0">
   <p class="nnx-test">
     {%- if nnx_text.intro -%}
       <strong class="nnx-intro">{{ nnx_text.intro }}</strong>

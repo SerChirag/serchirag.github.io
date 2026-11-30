@@ -19,12 +19,15 @@
     stack    the images in one column beside the chart, one above the
              other, so the chart can be wider and shorter (for two models)
     caption  a caption under the box
+    id       the box's link target (default the data file's name with dashes,
+             e.g. fidelity-density, so /chamfer/#fidelity-density links to it)
 
   Only the images on show are loaded. The styles and script are added once per
   page, however many of these the page has. The frame, the dropdown and its
   label come from chamfer/controls.liquid.
 {%- endcomment -%}
 {%- assign cfd_data = include.data | default: 'fidelity_density' -%}
+{%- assign cfd_id = cfd_data | replace: '_', '-' -%}
 {%- assign cfd_images = include.images | default: '/assets/img/chamfer/fidelity/' -%}
 {%- assign cfd_note = include.note | default: 'For each model, the generated image whose distance is closest to the marker.' -%}
 {% include chamfer/controls.liquid %}
@@ -232,7 +235,7 @@
     }
   </style>
 {%- endunless %}
-<div class="cfd ch-box l-page{% if include.stack %} cfd-stack{% endif %}" data-fidelity-density>
+<div id="{{ include.id | default: cfd_id }}" class="cfd ch-box l-page{% if include.stack %} cfd-stack{% endif %}" data-fidelity-density>
   <div class="cfd-body">
     <div class="cfd-plot">
       <div class="cfd-bar">
