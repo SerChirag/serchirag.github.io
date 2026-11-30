@@ -67,12 +67,13 @@
           color: #ffffff;
           font-weight: 800;
           line-height: 1.15;
-          font-size: clamp(1.75rem, 1rem + 3vw, 2.75rem);
+          /* font-size is set on the element itself: the production minifier strips the
+             spaces round + inside clamp() in a style block, and the browser drops it. */
           margin: 0 0 1rem;
         }
         .hero-video-wrap .hero-content p {
           color: #ffffff;
-          font-size: clamp(1rem, 0.85rem + 0.5vw, 1.2rem);
+          /* font-size: on the element, as for the h1 above */
           margin: 0;
           opacity: 0.92;
         }
@@ -149,8 +150,8 @@
         </video>
         <div class="hero-bg-overlay"></div>
         <div class="hero-content">
-          <h1>{{ page.title }}</h1>
-          <p>{{ page.description }}</p>
+          <h1 style="font-size: clamp(1.75rem, 1rem + 3vw, 2.75rem)">{{ page.title }}</h1>
+          <p style="font-size: clamp(1rem, 0.85rem + 0.5vw, 1.2rem)">{{ page.description }}</p>
           {% if page.hero_links %}
             <div class="hero-links">
               {% for link in page.hero_links %}
