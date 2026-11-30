@@ -102,15 +102,13 @@ authors:
 
 ## Motivation
 
-In the last decade, image generation models have improved significantly. Because judging a model requires thousands of its generated images, it is infeasible to check each generated image visually. AI researchers rely on automated evaluation metrics to help them decide which model is doing better.
-
-These metrics play a crucial role: they decide which tradeoffs are made visible, which models are judged better and in which direction the field moves.
+In the last decade, image generation models have improved significantly. Because judging a model requires thousands of its generated images, it is infeasible to check each generated image visually. AI researchers rely on automated evaluation metrics to help them decide which model is doing better. These metrics play a crucial role: they decide which tradeoffs are made visible, which models are judged better and in which direction the field moves.
 
 In this paper, we show that existing popular evaluation metrics are fundamentally broken: they are either unreliable or uninformative. To illustrate this point, consider a simple 2D example: two sets of pentagons. Let us see how existing metrics perform on this simple test.
 
-{% include chamfer/pentagon-sim.liquid id="pentagon" caption="A simple 2D test. Choose a metric to see how it compares the real and generated samples, step by step." %}
+{% include chamfer/pentagon-sim.liquid id="pentagon" caption="<strong>A simple 2D test:</strong> Choose a metric to see how it compares the real and generated samples, step by step." %}
 
-It is worthwhile to cover the existing metrics before we visit our proposed solution.
+As shown above, existing metrics cannot tell these two visibly distinct sets apart. Before we talk about our proposed metric, we discuss the existing metrics in detail, including their issues.
 
 ## Background
 
@@ -127,13 +125,13 @@ Regardless of formulation, these metrics suffer from a broader problem. A single
 
 Consider the illustration below, which shows three generative models:
 
-{% include chamfer/conflation.liquid id="conflation" caption="<strong>Distributional metrics conflate fidelity and coverage.</strong> Each score is the squared MMD with a Gaussian kernel (bandwidth σ = 1). Reported scores are multiplied by 100." %}
+{% include chamfer/conflation.liquid id="conflation" caption="<strong>Distributional metrics conflate fidelity and coverage:</strong> Each score is the squared MMD with a Gaussian kernel (bandwidth σ = 1). Reported scores are multiplied by 100." %}
 
 We score each model with MMD. Any reasonable metric would rank Model A better than Model B and Model C, which MMD does. However, a single symmetric score can assign the same value to Model B and Model C, even when they are deficient in very different ways.
 
 This can be demonstrated by a practical example too. The illustration below shows random samples from BigGAN <d-cite key="brock2018large"></d-cite> and IMM (1 step) <d-cite key="zhou2025inductive"></d-cite> for different ImageNet classes. Looking at the samples, one can see that IMM has more visually diverse samples. Yet FID ranks BigGAN ahead (6.67 vs 8.11) and does not capture this obvious visual difference.
 
-{% include chamfer/imm-biggan.liquid id="imm-biggan" %}
+{% include chamfer/imm-biggan.liquid id="imm-biggan" caption="<strong>Random samples for four ImageNet classes:</strong> Samples from IMM look more visually diverse, yet FID ranks BigGAN above IMM." %}
 
 ### Disentangled Metrics
 
@@ -150,7 +148,7 @@ In practice, these metrics are unreliable even in simple 2D cases: in the [penta
 
 A simple experiment shows this on real images. We take 5K random LAION-5B images <d-cite key="laion5b"></d-cite> and distort each one: we encode it with a pretrained Stable Diffusion VAE <d-cite key="stable-diffusion"></d-cite>, add Gaussian noise with standard deviation $$\sigma$$ to the latent, and decode it back. A larger $$\sigma$$ gives a stronger distortion.
 
-{% include chamfer/inflated-ball.liquid id="inflated-ball" caption="<strong>Inflated balls hide distortions.</strong> The ball around a real image x reaches its k-th nearest real neighbour. As the noise level rises, the distorted image moves away from x but stays inside the ball, so it still counts as real." %}
+{% include chamfer/inflated-ball.liquid id="inflated-ball" caption="<strong>Inflated balls hide distortions:</strong> As the noise level rises, the distorted images move away from the manifold. However, since they stay inside the ball, they are counted as real." %}
 
 As the noise grows, the distorted images get visibly worse, yet the KNN-ball metrics barely move. As long as distorted samples stay inside the inflated balls, the binary membership test counts them as valid. The full results are in the [paper](/assets/pdf/chamfer/paper.pdf).
 
@@ -158,13 +156,25 @@ As the noise grows, the distorted images get visibly worse, yet the KNN-ball met
 
 We propose a disentangled metric that reports fidelity and diversity separately, without performing a binary membership test on inflated estimated supports. We instead consider using nearest-neighbor search directly across the real and generated sets, giving us a simple distance-based view of both fidelity and diversity.
 
+Consider two sets $$P$$ and $$Q$$. For a query point $$x \sim P$$, we measure its discrepancy from $$Q$$ by averaging the distances to its $$K$$ nearest neighbors in $$Q_m$$. The total discrepancy from $$P$$ to $$Q$$ is then obtained by averaging this quantity over points drawn from $$P$$:
+
+$$
+d(P_n,Q_m) = \mathbb{E}_{x \sim P_n}\left[\frac{1}{K}\sum_{j=1}^{K} \lVert f(x) - f(y_{j}^{*}) \rVert_{2} \right],
+$$
+
+where $$y_{1}^{*}, \ldots, y_{K}^{*}$$ are the $$K$$ nearest neighbors of $$x$$ in $$Q_m$$, ordered by distance in feature space.
+
 ### Chamfer-Fidelity
 
-{% include chamfer/nn-explorer.liquid id="nn-fidelity" direction="fidelity" caption="Generated images are samples from IMM-XL with 8 steps <d-cite key='zhou2025inductive'></d-cite>, and real images are from ImageNet-1K. We use Inception-v3 features to find the nearest neighbours." %}
+Taking $$P_n$$ to be the generated samples and $$Q_m$$ the real ones, $$d(P_n, Q_m)$$ measures how close generated samples are to real samples. We call it **Chamfer-Fidelity**. The illustration below shows why this works:
+
+{% include chamfer/nn-explorer.liquid id="nn-fidelity" direction="fidelity" caption="<strong>Intuition behind Chamfer-Fidelity:</strong> For a <b class='nnx-gen'>generated</b> image, find its nearest neighbours in the <b class='nnx-real'>real</b> set. Generated images are samples from IMM-XL with 8 steps <d-cite key='zhou2025inductive'></d-cite>, and real images are from ImageNet-1K. We use Inception-v3 features to find the nearest neighbours." %}
 
 ### Chamfer-Coverage
 
-{% include chamfer/nn-explorer.liquid id="nn-coverage" direction="coverage" caption="Generated images are samples from IMM-XL with 8 steps <d-cite key='zhou2025inductive'></d-cite>, and real images are from ImageNet-1K. We use Inception-v3 features to find the nearest neighbours." %}
+Reversing the direction, $$d(Q_m, P_n)$$ measures how well the generated samples cover the real ones. We call it **Chamfer-Coverage**. The illustration below provides the intuition:
+
+{% include chamfer/nn-explorer.liquid id="nn-coverage" direction="coverage" caption="<strong>Intuition behind Chamfer-Coverage:</strong> For a <b class='nnx-real'>real</b> image, find its nearest neighbours in the <b class='nnx-gen'>generated</b> set. Generated images are samples from IMM-XL with 8 steps <d-cite key='zhou2025inductive'></d-cite>, and real images are from ImageNet-1K. We use Inception-v3 features to find the nearest neighbours." %}
 
 {% comment %}
 Still to write in the Chamfer section: the formulation (just give the formula).
@@ -172,15 +182,17 @@ Still to write in the Chamfer section: the formulation (just give the formula).
 
 ## Benchmarking modern models
 
-{% include chamfer/ranking-chart.liquid id="ranking" caption="Chamfer-Fidelity and Chamfer-Coverage on ImageNet 256, from 100K generated samples, computed with the ℓ<sub>2</sub> distance on normalized DINOv2-Giant features and multiplied by 100. Lower is better on both, and marker area is proportional to the number of parameters. Hover over a model to see its samples; click to keep them in view." %}
+{% include chamfer/ranking-chart.liquid id="ranking" caption="<strong>Fidelity and coverage for class-conditional ImageNet 256:</strong> 100K generated samples vs 100K reference samples, using normalized DINOv2-Giant features. Marker area shows model size. Hover or click a model to see its best and worst samples ranked by Chamfer-Fidelity" %}
 
 ## Qualitative Analysis
 
-{% include chamfer/fidelity-density.liquid id="class-density" data="class_density" images="/assets/img/chamfer/class/" stack=true %}
+Chamfer distance is an average of per-sample distances, each measuring how far one image is from the other set. Hence, every score can be traced back to the images that produce it. Below, we use these per-sample distances to break down the performance of a model by class and to compare models on fidelity and on coverage.
 
-{% include chamfer/fidelity-density.liquid id="fidelity-density" %}
+{% include chamfer/fidelity-density.liquid id="class-density" data="class_density" images="/assets/img/chamfer/class/" stack=true caption="<strong>Per-sample Chamfer-Fidelity within a class:</strong> Distances of 1,000 generated samples per class to their nearest real image; the dashed line is the class mean. Image quality decreases as distance grows." %}
 
-{% include chamfer/fidelity-density.liquid id="coverage-density" data="coverage_density" images="/assets/img/chamfer/coverage/" note="Each row: the real image whose distance is closest to the marker, and the model's generated sample nearest to it." %}
+{% include chamfer/fidelity-density.liquid id="fidelity-density" caption="<strong>Per-sample Chamfer-Fidelity across models:</strong> Distance from each generated sample to its nearest real image; dashed lines mark each model's mean." %}
+
+{% include chamfer/fidelity-density.liquid id="coverage-density" data="coverage_density" images="/assets/img/chamfer/coverage/" note="Each row: the real image whose distance is closest to the marker, and the model's generated sample nearest to it." caption="<strong>Per-sample Chamfer-Coverage:</strong> Distance from each real image to the model's nearest generated sample; dashed lines mark each model's mean." %}
 
 {% comment %}
 Code and a full write-up are coming soon.

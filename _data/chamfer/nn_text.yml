@@ -2,9 +2,11 @@
 # (_includes/chamfer/nn-explorer.liquid). Edit freely; the images and distances
 # are in nn_examples.json.
 #
-#   intro       the bold words that open the line at the top
-#   test        the rest of that line. <b class="nnx-gen"> and <b class="nnx-real">
-#               colour a word as generated (orange) or real (blue).
+#   intro, test optional: a line at the top of the box (bold intro, then test).
+#               Left out now: the captions on the page say both ("Intuition
+#               behind ...: For a generated image, find ..."). In a caption,
+#               <b class='nnx-gen'> and <b class='nnx-real'> colour a word as
+#               generated (orange) or real (blue).
 #   pick        the label beside the three query images the reader picks from
 #   query       the label over the query image
 #   neighbours  the label over its three nearest neighbours
@@ -20,8 +22,6 @@
 #               images. Each follows a colon, so it starts in lower case.
 
 fidelity:
-  intro: "Intuition behind Fidelity:"
-  test: 'For a <b class="nnx-gen">generated</b> image, find its nearest neighbours in the <b class="nnx-real">real</b> set.'
   pick: Pick a generated image
   query: Generated
   neighbours: Its nearest real images
@@ -49,8 +49,6 @@ fidelity:
       - the wings and body cross at impossible angles.
 
 coverage:
-  intro: "Intuition behind Coverage:"
-  test: 'For a <b class="nnx-real">real</b> image, find its nearest neighbours in the <b class="nnx-gen">generated</b> set.'
   pick: Pick a real image
   query: Real
   neighbours: Its nearest generated images

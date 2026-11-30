@@ -18,8 +18,10 @@
 {%- endcomment -%}
 {%- unless ch_controls_added %}
   <style>
+    /* The article is a grid, so margins add up rather than overlap: the box's top
+       margin comes on top of the paragraph's above it. Keep it small. */
     .ch-box {
-      margin: 2rem 0;
+      margin: 1.25rem 0 2rem;
       padding: 1rem 1.25rem;
       border: 1px solid var(--global-divider-color);
       border-radius: 14px;
@@ -30,10 +32,12 @@
        the box does. No calc(): the production minifier breaks arithmetic in it. */
     body d-article .ch-caption {
       margin-top: -1.25rem;
+      margin-bottom: 1rem;
       margin-left: 1px;
       margin-right: 1px;
       padding: 0 1.25rem;
       text-align: left;
+      line-height: 1.45; /* its own: the body's 28.8px line height is twice this small text */
       color: var(--global-text-color-light);
     }
     @media (max-width: 640px) {

@@ -58,6 +58,13 @@
     body d-article .nnx b.nnx-real {
       color: var(--nnx-real);
     }
+    /* The same colours for a word in the caption under the box, which sits outside it. */
+    body d-article .ch-caption b.nnx-gen {
+      color: #f08a2c;
+    }
+    body d-article .ch-caption b.nnx-real {
+      color: #2f80ed;
+    }
     /* The two choices: the class, and the query image. */
     .nnx-controls {
       display: flex;
@@ -313,12 +320,14 @@
   </style>
 {%- endunless %}
 <div id="{{ include.id | default: nnx_id }}" class="nnx ch-box l-page" data-nn-explorer data-direction="{{ nnx_dir }}" data-level="0">
-  <p class="nnx-test">
-    {%- if nnx_text.intro -%}
-      <strong class="nnx-intro">{{ nnx_text.intro }}</strong>
-    {% endif -%}
-    {{ nnx_text.test }}
-  </p>
+  {%- if nnx_text.intro or nnx_text.test %}
+    <p class="nnx-test">
+      {%- if nnx_text.intro -%}
+        <strong class="nnx-intro">{{ nnx_text.intro }}</strong>
+      {% endif -%}
+      {{ nnx_text.test }}
+    </p>
+  {%- endif %}
   <div class="nnx-controls">
     <div class="nnx-group">
       <label class="ch-label" for="nnx-{{ nnx_dir }}-class">Class</label>
