@@ -1,6 +1,7 @@
 ---
 layout: distill
 title: "The Fault in Our Metrics: Revisiting Generative Model Evaluation with Chamfer Distance"
+tab_title: "The Fault in Our Metrics"
 description: "NeurIPS 2026, Evaluations & Datasets Track"
 date: 2026-10-29
 permalink: /chamfer/

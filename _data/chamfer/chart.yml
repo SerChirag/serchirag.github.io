@@ -8,7 +8,7 @@
 #   short  the name on the family's filter button
 families:
   - id: diffusion-and-flow-matching
-    short: Diffusion
+    short: Diffusion & flow-matching
   - id: few-step
     short: Few-step
   - id: autoregressive-and-masked

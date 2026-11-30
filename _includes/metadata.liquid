@@ -28,6 +28,9 @@
   {% endif %}
   {% if page.url == '/blog/index.html' %}
     {{ page.title }} | {{ title }}
+  {% elsif page.tab_title %}
+    {% comment %} The browser tab's whole text, set in a page's front matter (no "| site name"); the page keeps its full title. {% endcomment %}
+    {{ page.tab_title }}
   {% elsif page.title != 'blank' and page.url != '/' %}
     {% if page.title == null or page.title == '' %}
       {{ page.date | date: '%Y' }} | {{ title }}
