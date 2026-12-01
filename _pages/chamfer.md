@@ -105,11 +105,17 @@ authors:
 
 In the last decade, image generation models have improved significantly. Because judging a model requires thousands of its generated images, it is infeasible to check each generated image visually. AI researchers rely on automated evaluation metrics to help them decide which model is doing better. These metrics play a crucial role: they decide which tradeoffs are made visible, which models are judged better and in which direction the field moves.
 
-In this paper, we show that existing popular evaluation metrics are fundamentally broken: they are either unreliable or uninformative. To illustrate this point, consider a simple 2D example: two sets of pentagons. Let us see how existing metrics perform on this simple test.
+In this paper, we show that existing popular evaluation metrics are fundamentally broken: they are either unreliable or uninformative. To illustrate this point, consider a simple 2D example: two sets of pentagons. Let us see whether popular metrics are able to tell apart these clearly different sets.
+
+{% include chamfer/pentagon-sets.liquid %}
 
 {% include chamfer/pentagon-sim.liquid id="pentagon" caption="<strong>A simple 2D test:</strong> Choose a metric to see how it compares the real and generated samples, step by step." %}
 
-As shown above, existing metrics cannot tell these two visibly distinct sets apart. Before we talk about our proposed metric, we discuss the existing metrics in detail, including their issues.
+As shown above, existing metrics cannot tell these two visibly distinct sets apart. <button type="button" class="ch-reveal" aria-controls="meme" aria-haspopup="dialog" aria-label="Optional meme" title="Optional meme">🥚</button>
+
+{% include chamfer/meme.liquid id="meme" src="/assets/img/chamfer/meme/same-picture.jpg" width="894" height="1000" alt="Meme: asked to find the differences between five blue squares and six orange dots, popular evaluation metrics reply that they are the same picture." %}
+
+Before we talk about our proposed metric, we will discuss the existing evaluation metrics in detail, including their issues.
 
 ## Background
 
@@ -136,16 +142,16 @@ This can be demonstrated by a practical example too. The illustration below show
 
 ### Disentangled Metrics
 
-To address this, disentangled metrics have been proposed that measure generative models along two separate axes. Most existing disentangled metrics follow the _KNN-ball framework_, introduced with Precision and Recall <d-cite key="improved-pr"></d-cite>. Follow-ups such as Density/Coverage <d-cite key="density-and-coverage"></d-cite> and Symmetric Precision/Recall <d-cite key="assym-pr"></d-cite> change the scoring rule, but the principle remains the same:
+To address this limitation, disentangled metrics have been proposed that measure performance of generative models along two separate axes. Most existing disentangled metrics follow the _KNN-ball framework_, first introduced with Precision and Recall <d-cite key="improved-pr"></d-cite>. Follow-ups such as Density/Coverage <d-cite key="density-and-coverage"></d-cite> and Symmetric Precision/Recall <d-cite key="assym-pr"></d-cite> change the scoring rule, but the principle remains the same:
 
-1. Manifold Approximation: Place an isotropic ball around every sample, with its radius set by the distance to its k-th nearest neighbour in the same set.
+1. Manifold Approximation: Approximate one distribution by place an isotropic ball around every sample. The radius is set by the distance of the sample to its k-th nearest neighbour in the same set.
 2. Binary membership test: Use binary membership to check whether other samples from the other distribution lie in this approximated manifold.
 
 The [pentagon example](#pentagon) above walks through both steps visually for different metrics.
 
 #### Issue: Inflated Balls and a Binary Test
 
-In practice, these metrics are unreliable even in simple 2D cases: in the [pentagon example](#pentagon), two clearly different sets get perfect scores. Isotropic balls cover not only regions along the true manifold, but also large off-manifold regions far from any real data. Since these metrics rely only on binary membership in this estimate, samples that are far from the true manifold can still be counted as belonging to it, as long as they fall inside some ball.
+In practice, these metrics are unreliable even in simple 2D cases: in the [pentagon example](#pentagon), two clearly different sets get perfect scores. Isotropic balls cover not only regions along the true manifold, but also large off-manifold regions far from any real data. Since these metrics rely only on binary membership tests on the approximated support, samples that are far from the true manifold can still be counted as valid, as long as they fall inside some ball.
 
 A simple experiment shows this on real images. We take 5K random LAION-5B images <d-cite key="laion5b"></d-cite> and distort each one: we encode it with a pretrained Stable Diffusion VAE <d-cite key="stable-diffusion"></d-cite>, add Gaussian noise with standard deviation $$\sigma$$ to the latent, and decode it back. A larger $$\sigma$$ gives a stronger distortion.
 
@@ -167,13 +173,13 @@ where $$y_{1}^{*}, \ldots, y_{K}^{*}$$ are the $$K$$ nearest neighbors of $$x$$ 
 
 ### Chamfer-Fidelity
 
-Taking $$P_n$$ to be the generated samples and $$Q_m$$ the real ones, $$d(P_n, Q_m)$$ measures how close generated samples are to real samples. We call it **Chamfer-Fidelity**. The illustration below shows why this works:
+Taking $$P_n$$ to be the generated samples and $$Q_m$$ the real ones, $$d(P_n, Q_m)$$ measures how close generated samples are to real samples. We call it **Chamfer-Fidelity**. The illustration below shows why this works: as the distance of an image from its real nearest neighbour increases, the image looks less realistic.
 
 {% include chamfer/nn-explorer.liquid id="nn-fidelity" direction="fidelity" caption="<strong>Intuition behind Chamfer-Fidelity:</strong> For a <b class='nnx-gen'>generated</b> image, find its nearest neighbours in the <b class='nnx-real'>real</b> set. Generated images are samples from IMM-XL with 8 steps <d-cite key='zhou2025inductive'></d-cite>, and real images are from ImageNet-1K. We use Inception-v3 features to find the nearest neighbours." %}
 
 ### Chamfer-Coverage
 
-Reversing the direction, $$d(Q_m, P_n)$$ measures how well the generated samples cover the real ones. We call it **Chamfer-Coverage**. The illustration below provides the intuition:
+Reversing the direction, $$d(Q_m, P_n)$$ measures how well the generated samples cover the real ones. We call it **Chamfer-Coverage**. The illustration below provides the intuition: as the distance of a real image from its generated nearest neighbour increases, it indicates that the generator has missed this mode.
 
 {% include chamfer/nn-explorer.liquid id="nn-coverage" direction="coverage" caption="<strong>Intuition behind Chamfer-Coverage:</strong> For a <b class='nnx-real'>real</b> image, find its nearest neighbours in the <b class='nnx-gen'>generated</b> set. Generated images are samples from IMM-XL with 8 steps <d-cite key='zhou2025inductive'></d-cite>, and real images are from ImageNet-1K. We use Inception-v3 features to find the nearest neighbours." %}
 

@@ -1,0 +1,135 @@
+{%- comment -%}
+  A picture that pops up when the reader clicks a button, for an aside such as
+  a meme. Two parts in the page:
+
+    1. the button, inline where it goes, its aria-controls naming the id:
+       <button type="button" class="ch-reveal" aria-controls="meme" aria-haspopup="dialog" aria-label="Optional meme" title="Optional meme">🥚</button>
+    2. this include, after that paragraph, with the same id:
+       {% include chamfer/meme.liquid id="meme" src="/assets/img/chamfer/meme/same-picture.jpg" alt="..." %}
+
+  The picture opens over the page; the close button, a click outside it or Esc
+  closes it. width and height are the image's pixels, so its space is kept
+  while it loads. The image loads with the page, not lazily: a lazy image in a
+  closed dialog can still be blank the first time the dialog opens.
+  Params: id, src, alt, width, height.
+{%- endcomment -%}
+<div class="ch-meme-host">
+  <dialog class="ch-meme" id="{{ include.id }}" aria-label="{{ include.alt }}">
+    <button type="button" class="ch-meme-close" aria-label="Close">&times;</button>
+    <img
+      src="{{ include.src | relative_url }}"
+      alt="{{ include.alt }}"
+      {% if include.width %}
+        width="{{ include.width }}" height="{{ include.height }}"
+      {% endif %}
+      decoding="async"
+    >
+  </dialog>
+</div>
+{%- unless ch_meme_added %}
+  {%- assign ch_meme_added = true %}
+  <style>
+    /* The host takes no room in the article's grid; the dialog opens above the page. */
+    .ch-meme-host {
+      display: contents;
+    }
+    /* The button is the emoji alone, sitting in the sentence; it wobbles on hover. */
+    .ch-reveal {
+      display: inline-block;
+      margin: 0 0 0 0.1em;
+      padding: 0 0.1em;
+      border: 0;
+      background: none;
+      font: inherit;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .ch-reveal:hover {
+      animation: ch-wobble 0.6s ease-in-out;
+    }
+    .ch-reveal:focus-visible {
+      outline: 2px solid var(--global-theme-color);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+    @keyframes ch-wobble {
+      25% {
+        transform: rotate(-14deg);
+      }
+      50% {
+        transform: rotate(10deg);
+      }
+      75% {
+        transform: rotate(-6deg);
+      }
+    }
+    .ch-meme {
+      max-width: 92vw;
+      padding: 0;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      overflow: visible;
+    }
+    .ch-meme[open] {
+      animation: ch-meme-in 0.2s ease-out;
+    }
+    .ch-meme::backdrop {
+      background: rgba(0, 0, 0, 0.65);
+    }
+    .ch-meme img {
+      display: block;
+      width: 460px;
+      max-width: 100%;
+      max-height: 85vh;
+      height: auto;
+      object-fit: contain;
+      border-radius: 12px;
+    }
+    .ch-meme-close {
+      position: absolute;
+      top: -0.9rem;
+      right: -0.9rem;
+      width: 2rem;
+      height: 2rem;
+      padding: 0;
+      border: 1px solid var(--global-divider-color);
+      border-radius: 50%;
+      background: var(--global-bg-color);
+      color: var(--global-text-color);
+      font-size: 1.25rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .ch-meme-close:focus-visible {
+      outline: 2px solid var(--global-theme-color);
+      outline-offset: 2px;
+    }
+    @media (max-width: 640px) {
+      .ch-meme-close {
+        top: 0.5rem;
+        right: 0.5rem;
+      }
+    }
+    @keyframes ch-meme-in {
+      from {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+    }
+  </style>
+  <script>
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest) return;
+      var btn = e.target.closest('.ch-reveal');
+      if (btn) {
+        var dialog = document.getElementById(btn.getAttribute('aria-controls'));
+        if (dialog && dialog.showModal && !dialog.open) dialog.showModal();
+        return;
+      }
+      var open = e.target.closest('dialog.ch-meme');
+      // A click on the close button, or on the backdrop (which counts as the dialog itself), closes it.
+      if (open && (e.target === open || e.target.closest('.ch-meme-close'))) open.close();
+    });
+  </script>
+{%- endunless %}
