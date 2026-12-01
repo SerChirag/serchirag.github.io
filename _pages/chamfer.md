@@ -14,8 +14,11 @@ hero_tldr:
   - We introduce a simple, principled replacement that is intuitive, fast and interpretable.
 hero_links:
   - label: Paper
-    url: /assets/pdf/chamfer/paper.pdf
+    url: https://arxiv.org/pdf/2611.40442
     icon: "fas fa-file-pdf"
+  - label: arXiv
+    url: https://arxiv.org/abs/2611.40442
+    icon: "ai ai-arxiv"
   - label: Poster
     url: /assets/pdf/chamfer/poster.pdf
     icon: "fas fa-image"
@@ -157,7 +160,7 @@ A simple experiment shows this on real images. We take 5K random LAION-5B images
 
 {% include chamfer/inflated-ball.liquid id="inflated-ball" caption="<strong>Inflated balls hide distortions:</strong> As the noise level rises, the distorted images move away from the manifold. However, since they stay inside the ball, they are counted as real." %}
 
-As the noise grows, the distorted images get visibly worse, yet the KNN-ball metrics barely register this change. As long as distorted samples stay inside the inflated balls, the binary membership test counts them as valid. The complete results can be found in the [paper](/assets/pdf/chamfer/paper.pdf).
+As the noise grows, the distorted images get visibly worse, yet the KNN-ball metrics barely register this change. As long as distorted samples stay inside the inflated balls, the binary membership test counts them as valid. The complete results can be found in the [paper](https://arxiv.org/pdf/2611.40442).
 
 ## Proposed Metric
 
