@@ -157,7 +157,7 @@ A simple experiment shows this on real images. We take 5K random LAION-5B images
 
 {% include chamfer/inflated-ball.liquid id="inflated-ball" caption="<strong>Inflated balls hide distortions:</strong> As the noise level rises, the distorted images move away from the manifold. However, since they stay inside the ball, they are counted as real." %}
 
-As the noise grows, the distorted images get visibly worse, yet the KNN-ball metrics barely move. As long as distorted samples stay inside the inflated balls, the binary membership test counts them as valid. The full results are in the [paper](/assets/pdf/chamfer/paper.pdf).
+As the noise grows, the distorted images get visibly worse, yet the KNN-ball metrics barely register this change. As long as distorted samples stay inside the inflated balls, the binary membership test counts them as valid. The complete results can be found in the [paper](/assets/pdf/chamfer/paper.pdf).
 
 ## Proposed Metric
 
