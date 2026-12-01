@@ -299,11 +299,11 @@
   /* Drawing. Units are the pentagon's: the real pentagon has radius 1. */
   /* Marks fade in and out rather than popping. */
   .psim-dyn {
-    transition: opacity 0.6s ease;
+    transition: opacity 0.4s ease;
   }
   /* A step fades the set of points it does not use. */
   .psim-set {
-    transition: opacity 0.6s ease;
+    transition: opacity 0.4s ease;
   }
   .psim-set.psim-faded {
     opacity: 0.18;
@@ -314,7 +314,7 @@
   /* Single points fade too (Chamfer: the samples not reached yet). */
   .psim-real,
   .psim-gen {
-    transition: opacity 0.5s ease;
+    transition: opacity 0.35s ease;
   }
   .psim-real.psim-faded,
   .psim-gen.psim-faded {
@@ -332,7 +332,7 @@
     stroke: rgba(78, 106, 138, 0.3);
     stroke-width: 0.008;
     transition:
-      opacity 0.6s ease,
+      opacity 0.4s ease,
       fill 0.3s ease,
       stroke 0.3s ease,
       stroke-width 0.3s ease;

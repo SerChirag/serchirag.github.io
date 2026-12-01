@@ -23,14 +23,15 @@
 
   // Timing.
   const PACE = 1; // multiplies every duration: above 1 is slower
-  const READ_BASE = 1000; // every phase stays up at least this long plus READ_PER_WORD per word of commentary
-  const READ_PER_WORD = 260; // milliseconds, about 230 words a minute
+  const MOTION = 0.5; // multiplies each phase's own animation time (the durations below and in the views), not its reading time
+  const READ_BASE = 500; // every phase stays up at least this long plus READ_PER_WORD per word of commentary
+  const READ_PER_WORD = 200; // milliseconds, 300 words a minute
   const PER_ITEM = 1800; // milliseconds per sample when counting or checking them one by one
   const CHECK_ITEM = 1100; // the same for the binary checks of Precision and Recall, which go quicker
   const QUICK_ITEM = 900; // milliseconds per sample when the rest follow quickly after a worked example
-  const STEP_PAUSE = 1000; // pause before each new step
-  const GROUP_PAUSE = 1500; // longer pause before the second metric of a pair, while the first one's marks fade
-  const LEAD_IN = 300; // a phase's motion starts this long after it begins, as its commentary fades in
+  const STEP_PAUSE = 500; // pause before each new step
+  const GROUP_PAUSE = 800; // longer pause before the second metric of a pair, while the first one's marks fade
+  const LEAD_IN = 200; // a phase's motion starts this long after it begins, as its commentary fades in
   const readTime = (text) => (text ? READ_BASE + READ_PER_WORD * text.trim().split(/\s+/).length : 0);
 
   // Tab label, title (with an optional note after it and a byline under it) for
@@ -306,7 +307,11 @@
     // A step has a focus (which set of points it uses; in the ball metrics,
     // the samples behind the balls fade once the balls are drawn) and phases
     // { comment, dur, draw(p, current) }; the comment goes in the commentary
-    // line, and draw may replace it through frame.comment. Within the current
+    // line, and draw may replace it through frame.comment. A phase stays up for
+    // its dur or the time to read its comment, whichever is longer, and its
+    // animation is stretched over that whole time, unless it has hold: true,
+    // which plays the animation in dur alone and then holds the last frame.
+    // In both cases dur is scaled by MOTION. Within the current
     // group, finished phases are redrawn at p = 1 every frame (current = false),
     // so a phase draws only what should stay on screen afterwards unless
     // `current` is true. Marks of a finished group fade away; its result stays
@@ -346,7 +351,8 @@
         },
         {
           comment: `Every ${who} sample gets an isotropic ball the same way. Together they approximate the ${who} manifold.`,
-          dur: 2000,
+          dur: 3200,
+          hold: true, // the balls grow in their own time, then stay while the comment is read
           draw: (p) => others.forEach((j, k) => ball(balls[j], centres[j], radii[j] * slice(p, k, others.length, 1.4))),
         },
       ];
@@ -721,12 +727,22 @@
             phases.push({ comment: "", dur: si === 0 ? GROUP_PAUSE : STEP_PAUSE, draw, pause: true, focus, group: gi, step: stepIndex });
           }
           s.phases.forEach((ph) =>
-            phases.push({ ...ph, focus: ph.focus || s.focus || "both", dur: Math.max(ph.dur, readTime(ph.comment)), group: gi, step: stepIndex })
+            phases.push({
+              ...ph,
+              focus: ph.focus || s.focus || "both",
+              dur: Math.max(ph.dur * MOTION, readTime(ph.comment)),
+              move: ph.dur * MOTION,
+              group: gi,
+              step: stepIndex,
+            })
           );
           stepIndex++;
         });
       });
-      phases.forEach((ph) => (ph.dur *= PACE));
+      phases.forEach((ph) => {
+        ph.dur *= PACE;
+        if (ph.move) ph.move *= PACE; // pauses have none
+      });
       total = phases.reduce((sum, ph) => sum + ph.dur, 0);
 
       // The step list: a heading per metric (when there is more than one), numbered steps under it.
@@ -786,7 +802,8 @@
       frame.comment = cur.pause ? lastComment : cur.comment;
       // Motion waits a moment, so the new commentary fades in first.
       const lead = cur.pause ? 0 : Math.min(LEAD_IN, cur.dur / 4);
-      cur.draw(clamp01((ms - start - lead) / (cur.dur - lead)), true);
+      const length = cur.hold ? Math.min(cur.move, cur.dur) : cur.dur;
+      cur.draw(clamp01((ms - start - lead) / (length - lead)), true);
       if (!cur.pause) lastComment = frame.comment;
       // Metrics: a finished one shows its result, the current one its value so
       // far ("Precision =" until there is one), and one still to come its name.
