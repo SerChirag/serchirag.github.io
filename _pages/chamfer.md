@@ -11,7 +11,7 @@ bibliography: chamfer.bib
 hero_include: chamfer/hero.liquid
 hero_tldr:
   - Existing evaluation metrics for image generation are either uninformative or unreliable.
-  - We introduce a simple, principled replacement that is intuitive, fast and interpretable.
+  - We introduce a simple, principled replacement that is principled, intuitive and fast.
 hero_links:
   - label: Paper
     url: https://arxiv.org/pdf/2611.40442
@@ -106,9 +106,9 @@ authors:
 
 ## Motivation
 
-In the last decade, image generation models have improved significantly. Because judging a model requires thousands of its generated images, it is infeasible to check each generated image visually. AI researchers rely on automated evaluation metrics to help them decide which model is doing better. These metrics play a crucial role: they decide which tradeoffs are made visible, which models are judged better and in which direction the field moves.
+Image generation has advanced remarkably over the last decade. Because a model is judged on thousands of generated images, checking each one by eye is not feasible. So we rely on automated metrics such as FID and Precision/Recall to compare between models. These metrics play a quiet but central role: they shape which models are judged better, which trade-offs are visible, and where the field directs its effort.
 
-In this paper, we show that existing popular evaluation metrics are fundamentally broken: they are either unreliable or uninformative. To illustrate this point, consider a simple 2D example: two sets of pentagons. Let us see whether popular metrics are able to tell apart these clearly different sets.
+In relying on them, we implicitly trust that a better score means a better model. But what exactly do these numbers measure, and what can they miss? The question grows more pressing as models improve at a remarkable pace. To build this intuition, consider a simple 2D example: two sets of pentagons that are clearly different. Can popular metrics tell them apart?
 
 {% include chamfer/pentagon-sets.liquid %}
 
@@ -118,13 +118,13 @@ As shown above, existing metrics cannot tell these two visibly distinct sets apa
 
 {% include chamfer/meme.liquid id="meme" src="/assets/img/chamfer/meme/same-picture.jpg" width="894" height="1000" alt="Meme: asked to find the differences between five blue squares and six orange dots, popular evaluation metrics reply that they are the same picture." %}
 
-Before we talk about our proposed metric, we will discuss the existing evaluation metrics in detail, including their issues.
+Before we talk about our proposed metric, we will discuss the existing evaluation metrics in detail, including their shortcomings.
 
 ## Background
 
 ### Distributional Metrics
 
-These metrics report the discrepancy between two distributions as a **single symmetric** score. Here are some popular examples of this family of metrics:
+This family of metrics report the discrepancy between two distributions as a **single symmetric** score. Here are some popular examples of such metrics:
 
 - **FD under a Gaussian assumption:** This line of work includes popular metrics like FID <d-cite key="fid"></d-cite>, FD<sub>DINOv2</sub> <d-cite key="dgm-eval"></d-cite> and FDr<sup>K</sup> <d-cite key="yang2026representationfrechetlossvisual"></d-cite>. They embed the real and generated images with a pretrained encoder, fit a Gaussian to each set and report the Fréchet distance between the Gaussians. Since the full feature distributions are summarized by a Gaussian, these metrics only compare the first two moments of the distributions. If two distinct sets have the same mean and covariance (as shown in the [pentagon example](#pentagon)), these metrics give a perfect score of zero, even though the sets are clearly different.
 - **MMD-based metrics:** A different line of work, such as KID <d-cite key="kid"></d-cite> and CMMD <d-cite key="rethinking-fid"></d-cite>, avoids the Gaussian assumption altogether by comparing the two sets through Maximum Mean Discrepancy (MMD) <d-cite key="mmd-test"></d-cite>.
@@ -137,7 +137,7 @@ Consider the illustration below, which shows three generative models:
 
 {% include chamfer/conflation.liquid id="conflation" caption="<strong>Distributional metrics conflate fidelity and coverage:</strong> Each score is the squared MMD with a Gaussian kernel (bandwidth σ = 1). Reported scores are multiplied by 100." %}
 
-We score each model with MMD. Any reasonable metric would rank Model A better than Model B and Model C, which MMD does. However, a single symmetric score can assign the same value to Model B and Model C, even when they are deficient in very different ways.
+Let us score each model with MMD. Any reasonable metric would rank Model A better than Model B and Model C, which MMD does. However, a single symmetric score can assign the same value to Model B and Model C, even when they are deficient in very different ways.
 
 This can be demonstrated by a practical example too. The illustration below shows random samples from BigGAN <d-cite key="brock2018large"></d-cite> and IMM (1 step) <d-cite key="zhou2025inductive"></d-cite> for different ImageNet classes. Looking at the samples, one can see that IMM has more visually diverse samples. Yet FID ranks BigGAN ahead (6.67 vs 8.11) and does not capture this obvious visual difference.
 
