@@ -67,6 +67,77 @@ _styles: |
     margin: 0;
     padding-left: 1.1rem;
   }
+  /* An Issue heading and the paragraph that states it, in red: a tinted block with a red rule on
+     the left. --ch-issue is the red (heading and rule), --ch-issue-bg the tint; each theme has its own.
+     The roadmap at the end of Motivation is the same block in green. */
+  .ch-issue {
+    --ch-issue: #b42318;
+    --ch-issue-bg: #faf2f1;
+  }
+  html[data-theme="dark"] .ch-issue {
+    --ch-issue: #f97066;
+    --ch-issue-bg: #322424;
+  }
+  /* A word in the text in the Issue red; as a link (to an Issue box), underlined.
+     !important: the theme sets every d-article link's colour so. */
+  body d-article .ch-red {
+    color: #b42318 !important;
+  }
+  html[data-theme="dark"] body d-article .ch-red {
+    color: #f97066 !important;
+  }
+  body d-article a.ch-red {
+    border-bottom: 1px solid currentColor;
+    text-decoration: none;
+  }
+  body d-article a.ch-red:hover {
+    border-bottom-width: 2px;
+  }
+  /* A link to an Issue box stops it clear of the fixed navbar. */
+  body d-article .ch-issue[id] {
+    scroll-margin-top: 80px;
+  }
+  .ch-roadmap {
+    --ch-issue: #067647;
+    --ch-issue-bg: #f0f7f3;
+  }
+  html[data-theme="dark"] .ch-roadmap {
+    --ch-issue: #47cd89;
+    --ch-issue-bg: #202e28;
+  }
+  body d-article .ch-roadmap > :last-child {
+    margin-bottom: 0;
+  }
+  body d-article .ch-issue,
+  body d-article .ch-roadmap {
+    /* The paragraph above adds 1em, so 0.5rem here makes the gaps above and below the same. */
+    margin: 0.5rem 0 1.5rem;
+    padding: 0.9rem 1.15rem;
+    border-left: 3px solid var(--ch-issue);
+    border-radius: 0 8px 8px 0;
+    background: var(--ch-issue-bg);
+  }
+  /* !important: the theme sets every d-article heading's colour with !important. */
+  body d-article .ch-issue h4 {
+    margin-top: 0;
+    color: var(--ch-issue) !important;
+  }
+  body d-article .ch-issue > :last-child {
+    margin-bottom: 0;
+  }
+  /* Lists in these blocks (the rhetorical questions, the roadmap): lines as close as a paragraph's. */
+  body d-article .ch-questions ul,
+  body d-article .ch-roadmap ul {
+    margin: 0;
+  }
+  body d-article .ch-questions li,
+  body d-article .ch-roadmap li {
+    margin: 0 0 0.25rem;
+  }
+  body d-article .ch-questions li:last-child,
+  body d-article .ch-roadmap li:last-child {
+    margin-bottom: 0;
+  }
   /* d-article is a grid, so margins add up instead of collapsing: a heading's bottom margin
      would stack on a figure box's top margin, or on the next heading's. Whatever comes straight
      after a heading starts at the heading's own margin, as text does. A figure may put one or
@@ -106,9 +177,17 @@ authors:
 
 ## Motivation
 
-Image generation has advanced remarkably over the last decade. Because a model is judged on thousands of generated images, checking each one by eye is not feasible. So we rely on automated metrics such as FID and Precision/Recall to compare between models. These metrics play a quiet but central role: they shape which models are judged better, which trade-offs are visible, and where the field directs its effort.
+Image generation has advanced a lot over the last decade. Because a model is judged on thousands of generated images, checking each one by eye is not feasible. So we rely on automated metrics such as FID, FD<sub>DINOv2</sub> and Precision/Recall to compare between models. These metrics play a quiet but central role: they shape which models are judged better, which trade-offs are visible, and where the field directs its effort. In relying on them, we implicitly trust that a better score means a better model.
 
-In relying on them, we implicitly trust that a better score means a better model. But what exactly do these numbers measure, and what can they miss? The question grows more pressing as models improve at a remarkable pace. To build this intuition, consider a simple 2D example: two sets of pentagons that are clearly different. Can popular metrics tell them apart?
+<div class="ch-issue ch-questions" markdown="1">
+
+- But what exactly do these numbers measure ? What can they miss ?
+- What if I told you that even on a simple 2D example, it is possible to break all popular existing metrics ?
+- Would you still trust the rankings established by them ?
+
+</div>
+
+These question grows more pressing as models improve at a remarkable pace. To start things off, consider a simple 2D example: two sets of pentagons that are clearly different. Can popular metrics tell them apart?
 
 {% include chamfer/pentagon-sets.liquid %}
 
@@ -118,20 +197,30 @@ As shown above, existing metrics cannot tell these two visibly distinct sets apa
 
 {% include chamfer/meme.liquid id="meme" src="/assets/img/chamfer/meme/same-picture.jpg" width="894" height="1000" alt="Meme: asked to find the differences between five blue squares and six orange dots, popular evaluation metrics reply that they are the same picture." %}
 
-Before we talk about our proposed metric, we will discuss the existing evaluation metrics in detail, including their shortcomings.
+<div class="ch-roadmap" markdown="1">
+
+- Before we can talk about a solution, it is important to discuss about the existing evaluation metrics, what they aim to measure and how they can be deficient.
+- Then we talk about our proposed method, and how it is an intuitive way to measure performance.
+- We benchmark modern generative models using our metric, which reveals some surprising trends.
+
+</div>
 
 ## Background
 
 ### Distributional Metrics
 
-This family of metrics report the discrepancy between two distributions as a **single symmetric** score. Here are some popular examples of such metrics:
+This family of metrics includes popular metrics like FID <d-cite key="fid"></d-cite>, FD<sub>DINOv2</sub> <d-cite key="dgm-eval"></d-cite>, KID <d-cite key="kid"></d-cite> among others. They reduce the discrepancy between two distributions as a **single symmetric** score. A single score cannot tell apart different failures modes of a generative model, and we discuss that <a class="ch-red" href="#issue-conflation">shortly</a>. Before we do that, here is a brief overview of the two main lines of work:
 
 - **FD under a Gaussian assumption:** This line of work includes popular metrics like FID <d-cite key="fid"></d-cite>, FD<sub>DINOv2</sub> <d-cite key="dgm-eval"></d-cite> and FDr<sup>K</sup> <d-cite key="yang2026representationfrechetlossvisual"></d-cite>. They embed the real and generated images with a pretrained encoder, fit a Gaussian to each set and report the Fréchet distance between the Gaussians. Since the full feature distributions are summarized by a Gaussian, these metrics only compare the first two moments of the distributions. If two distinct sets have the same mean and covariance (as shown in the [pentagon example](#pentagon)), these metrics give a perfect score of zero, even though the sets are clearly different.
 - **MMD-based metrics:** A different line of work, such as KID <d-cite key="kid"></d-cite> and CMMD <d-cite key="rethinking-fid"></d-cite>, avoids the Gaussian assumption altogether by comparing the two sets through Maximum Mean Discrepancy (MMD) <d-cite key="mmd-test"></d-cite>.
 
-#### Issue: Conflating Fidelity and Coverage
+<div class="ch-issue" id="issue-conflation" markdown="1">
+
+#### Issue: A single score conflates Fidelity and Coverage
 
 Regardless of formulation, these metrics suffer from a broader problem. A single symmetric score tells how large the discrepancy between two distributions is, but not where it comes from. A generative model can be deficient along two distinct axes: **fidelity**, whether its samples look realistic, and **coverage**, whether it covers the full range of the real data. A single symmetric number conflates these two axes, making it hard to meaningfully analyze and compare the performance of different generative models.
+
+</div>
 
 Consider the illustration below, which shows three generative models:
 
@@ -145,16 +234,22 @@ This can be demonstrated by a practical example too. The illustration below show
 
 ### Disentangled Metrics
 
-To address this limitation, disentangled metrics have been proposed that measure performance of generative models along two separate axes. Most existing disentangled metrics follow the _KNN-ball framework_, first introduced with Precision and Recall <d-cite key="improved-pr"></d-cite>. Follow-ups such as Density/Coverage <d-cite key="density-and-coverage"></d-cite> and Symmetric Precision/Recall <d-cite key="assym-pr"></d-cite> change the scoring rule, but the principle remains the same:
+To address this limitation, disentangled metrics such as Precision/Recall <d-cite key="improved-pr"></d-cite> and Density/Coverage<d-cite key="density-and-coverage"></d-cite> have been proposed, that report two scores separately: one for fidelity and another for coverage. Although they aim to solve the problem of conflation, the formulation of these metrics introduces a new set of problems, which we will discuss <a class="ch-red" href="#issue-inflated-balls">shortly</a>.
+
+Existing disentangled metrics follow the _KNN-ball framework_, which was first introduced by Precision and Recall. Subsequent followups change the scoring rule slightly, but the core principle remains the same:
 
 1. Manifold Approximation: Approximate one distribution by place an isotropic ball around every sample. The radius is set by the distance of the sample to its k-th nearest neighbour in the same set.
 2. Binary membership test: Use binary membership to check whether other samples from the other distribution lie in this approximated manifold.
 
 The [pentagon example](#pentagon) above walks through both steps visually for different metrics.
 
+<div class="ch-issue" id="issue-inflated-balls" markdown="1">
+
 #### Issue: Inflated Balls and a Binary Test
 
 In practice, these metrics are unreliable even in simple 2D cases: in the [pentagon example](#pentagon), two clearly different sets get perfect scores. Isotropic balls cover not only regions along the true manifold, but also large off-manifold regions far from any real data. Since these metrics rely only on binary membership tests on the approximated support, samples that are far from the true manifold can still be counted as valid, as long as they fall inside some ball.
+
+</div>
 
 A simple experiment shows this on real images. We take 5K random LAION-5B images <d-cite key="laion5b"></d-cite> and distort each one: we encode it with a pretrained Stable Diffusion VAE <d-cite key="stable-diffusion"></d-cite>, add Gaussian noise with standard deviation $$\sigma$$ to the latent, and decode it back. A larger $$\sigma$$ gives a stronger distortion.
 
