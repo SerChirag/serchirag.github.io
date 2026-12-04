@@ -11,7 +11,7 @@ bibliography: chamfer.bib
 hero_include: chamfer/hero.liquid
 hero_tldr:
   - Existing evaluation metrics for image generation are either uninformative or unreliable.
-  - We introduce a simple, principled replacement that is principled, intuitive and fast.
+  - We introduce a simple, principled replacement that is intuitive and fast.
 hero_links:
   - label: Paper
     url: https://arxiv.org/pdf/2611.40442
@@ -230,7 +230,7 @@ authors:
 
 ## Motivation
 
-Image generation has advanced a lot over the last decade. Because a model is judged on thousands of generated images, checking each one by eye is not feasible. So we rely on automated metrics such as FID, FD<sub>DINOv2</sub> and Precision/Recall to compare between models. These metrics play a quiet but central role: they shape which models are judged better, which trade-offs are visible, and where the field directs its effort. In relying on them, we implicitly trust that a better score means a better model.
+Image generation has advanced a lot over the last decade. Because a model is judged on thousands of generated images, checking each one by eye is not feasible. So we rely on automated metrics such as FID, FD<sub>DINOv2</sub> and Precision/Recall to compare models. These metrics play a quiet but central role: they shape which models are judged better, which trade-offs are visible, and where the field directs its effort. In relying on them, we implicitly trust that a better score means a better model.
 
 <div class="ch-issue ch-questions" markdown="1">
 
@@ -252,7 +252,7 @@ As shown above, existing metrics cannot tell these two visibly distinct sets apa
 
 <div class="ch-roadmap" markdown="1">
 
-- Before we can talk about a solution, it is important to discuss about the existing evaluation metrics, what they aim to measure and how they can be deficient.
+- Before we can talk about a solution, it is important to discuss the existing evaluation metrics, what they aim to measure and how they can be deficient.
 - Then, we talk about our proposed method, and how it is an intuitive way to measure performance.
 - Finally, we benchmark modern generative models using our metric, which reveals some surprising trends.
 
@@ -262,7 +262,7 @@ As shown above, existing metrics cannot tell these two visibly distinct sets apa
 
 ### Distributional Metrics
 
-This family of metrics includes popular metrics like FID <d-cite key="fid"></d-cite>, FD<sub>DINOv2</sub> <d-cite key="dgm-eval"></d-cite>, KID <d-cite key="kid"></d-cite> among others. They reduce the discrepancy between two distributions as a **single symmetric** score. A single score cannot tell apart different failures modes of a generative model, and we discuss that <a class="ch-red" href="#issue-conflation">shortly</a>. Before we do that, here is a brief overview of the two main lines of work:
+This family of metrics includes popular metrics like FID <d-cite key="fid"></d-cite>, FD<sub>DINOv2</sub> <d-cite key="dgm-eval"></d-cite> and KID <d-cite key="kid"></d-cite>, among others. They reduce the discrepancy between two distributions to a **single symmetric** score. A single score cannot tell apart different failure modes of a generative model, and we discuss that <a class="ch-red" href="#issue-conflation">shortly</a>. Before we do that, here is a brief overview of the two main lines of work:
 
 - **FD under a Gaussian assumption:** FID <d-cite key="fid"></d-cite>, FD<sub>DINOv2</sub> <d-cite key="dgm-eval"></d-cite> and FDr<sup>K</sup> <d-cite key="yang2026representationfrechetlossvisual"></d-cite> reduce the real and generated distributions to a Gaussian each, and measure how far apart the two Gaussians are.
   <details class="ch-more"><summary>But does it make sense to do this?</summary>Not really. Since the full feature distributions are summarized by a Gaussian, these metrics only compare the first two moments of the distributions. If two distinct sets have the same mean and covariance (as shown in the <a href="#pentagon">pentagon example</a>), these metrics give a perfect score of zero, even though the sets are clearly different.</details>
@@ -288,12 +288,12 @@ This can be demonstrated by a practical example too. The illustration below show
 
 ### Disentangled Metrics
 
-To address this limitation, disentangled metrics such as Precision/Recall <d-cite key="improved-pr"></d-cite> and Density/Coverage <d-cite key="density-and-coverage"></d-cite> have been proposed, that report two scores separately: one for fidelity and another for coverage. Although they aim to solve the problem of conflation, the formulation of these metrics introduces a new set of problems, which we will discuss <a class="ch-red" href="#issue-inflated-balls">shortly</a>.
+To address this limitation, disentangled metrics such as Precision/Recall <d-cite key="improved-pr"></d-cite> and Density/Coverage <d-cite key="density-and-coverage"></d-cite> have been proposed, which report two scores separately: one for fidelity and another for coverage. Although they aim to solve the problem of conflation, the formulation of these metrics introduces a new set of problems, which we will discuss <a class="ch-red" href="#issue-inflated-balls">shortly</a>.
 
 Existing disentangled metrics follow the _KNN-ball framework_, which was first introduced by Precision and Recall. Subsequent follow-ups change the scoring rule slightly, but the core principle remains the same:
 
-1. Manifold Approximation: Approximate one distribution by placing an isotropic ball around every sample. The radius is set by the distance of the sample to its k-th nearest neighbour in the same set.
-2. Binary membership test: Use binary membership to check whether other samples from the other distribution lie in this approximated manifold.
+1. **Manifold approximation:** Approximate one distribution by placing an isotropic ball around every sample. The radius is set by the distance of the sample to its k-th nearest neighbour in the same set.
+2. **Binary membership test:** Use binary membership to check whether other samples from the other distribution lie in this approximated manifold.
 
 The [pentagon example](#pentagon) above walks through both steps visually for different metrics.
 
@@ -315,7 +315,7 @@ A sample counts as valid as long as it lands inside a ball:
 
 - **Balls overlap by design.** The radii of the balls are chosen so that they overlap and join into one connected region.
 - **They can be huge.** When samples are far apart, the radius is large, and a single ball covers an arbitrarily large region.
-- **Thresholding.** The test only registers a binary decision: so a sample at the edge of a ball, far from any real data, scores the same as a sample sitting close to a real data point.
+- **Thresholding.** The test only registers a binary decision: a sample at the edge of a ball, far from any real data, scores the same as a sample sitting close to a real data point.
 
 This implies that the binary test can be gamed: it can assign a perfect score to two very distinct sets, as long as their samples are sufficiently far apart (see the [pentagon example](#pentagon)).
 
@@ -329,15 +329,15 @@ As the noise grows, the distorted images get visibly worse, yet the KNN-ball met
 
 ## Proposed Metric
 
-We propose a disentangled metric that reports fidelity and diversity separately, without performing a binary membership test on inflated estimated supports. We instead consider using nearest-neighbor search directly across the real and generated sets, giving us a simple distance-based view of both fidelity and diversity.
+We propose a disentangled metric that reports fidelity and coverage separately, without performing a binary membership test on inflated estimated supports. We instead consider using nearest-neighbour search directly across the real and generated sets, giving us a simple distance-based view of both fidelity and coverage.
 
-Consider two sets $$P$$ and $$Q$$. For a query point $$x \sim P$$, we measure its discrepancy from $$Q$$ by averaging the distances to its $$K$$ nearest neighbors in $$Q_m$$. The total discrepancy from $$P$$ to $$Q$$ is then obtained by averaging this quantity over points drawn from $$P$$:
+Consider two sets $$P_n$$ and $$Q_m$$. For a query point $$x \sim P_n$$, we measure its discrepancy from $$Q_m$$ by averaging the distances to its $$K$$ nearest neighbours in $$Q_m$$. The total discrepancy from $$P_n$$ to $$Q_m$$ is then obtained by averaging this quantity over points drawn from $$P_n$$:
 
 $$
 d(P_n,Q_m) = \mathbb{E}_{x \sim P_n}\left[\frac{1}{K}\sum_{j=1}^{K} \lVert f(x) - f(y_{j}^{*}) \rVert_{2} \right],
 $$
 
-where $$y_{1}^{*}, \ldots, y_{K}^{*}$$ are the $$K$$ nearest neighbors of $$x$$ in $$Q_m$$, ordered by distance in feature space $$f$$.
+where $$y_{1}^{*}, \ldots, y_{K}^{*}$$ are the $$K$$ nearest neighbours of $$x$$ in $$Q_m$$, ordered by distance in feature space $$f$$.
 
 ### Chamfer-Fidelity
 
@@ -355,9 +355,9 @@ Reversing the direction, $$d(Q_m, P_n)$$ measures how well the generated samples
 Still to write in the Chamfer section: the formulation (just give the formula).
 {% endcomment %}
 
-## Benchmarking modern models
+## Benchmarking Modern Models
 
-{% include chamfer/ranking-chart.liquid id="ranking" caption="<strong>Fidelity and coverage for class-conditional ImageNet 256:</strong> 100K generated samples vs 100K reference samples, using normalized DINOv2-Giant features. Marker area shows model size. Hover or click a model to see its best and worst samples ranked by Chamfer-Fidelity" %}
+{% include chamfer/ranking-chart.liquid id="ranking" caption="<strong>Fidelity and coverage for class-conditional ImageNet 256:</strong> 100K generated samples vs 100K reference samples, using normalized DINOv2-Giant features. Marker area shows model size. Hover or click a model to see its best and worst samples ranked by Chamfer-Fidelity." %}
 
 Our metric reveals some interesting trends, and overturns a few accepted notions.
 
@@ -378,9 +378,9 @@ Chamfer distance is an average of per-sample distances, each measuring how far e
 
 As a consequence, each image contributes a real-valued distance to the score, which is more informative than a binary in/out decision. The final score is simply an aggregate of these per-sample distances. It can be traced back to the images that produce it, which allows for further fine-grained analysis. Below, we use these per-sample distances to break down the performance of a model by class and to compare models on fidelity and on coverage.
 
-{% include chamfer/fidelity-density.liquid id="class-density" data="class_density" images="/assets/img/chamfer/class/" stack=true caption="<strong>Per-sample Chamfer-Fidelity within a class:</strong> Distances of 1,000 generated samples per class to their nearest real image; the dashed line is the class mean. Image quality decreases as distance grows. Note that the performance of both models is not uniform across classes: they model some classes, such as cheeseburger, considerably better than others, such as hot-air balloon. This view also allows comparision between models on a single class." %}
+{% include chamfer/fidelity-density.liquid id="class-density" data="class_density" images="/assets/img/chamfer/class/" stack=true caption="<strong>Per-sample Chamfer-Fidelity within a class:</strong> Distances of 1,000 generated samples per class to their nearest real image; the dashed line is the class mean. Image quality decreases as distance grows. Note that the performance of both models is not uniform across classes: they model some classes, such as cheeseburger, considerably better than others, such as hot-air balloon. This view also allows comparison between models on a single class." %}
 
-{% include chamfer/fidelity-density.liquid id="fidelity-density" caption="<strong>Per-sample Chamfer-Fidelity across models:</strong> Distance from each generated sample to its nearest real image. Note that the distributions differ for different models. For DiT-XL/2, most samples lie relatively close to their nearest real image, while the opposite is true for StyleGAN-XL. This difference is reflected in their respective Chamfer-Fidelity scores, which are the means (dashed lines) of the distributions. FID, in contrast, does not provide such analysis out-of-the-box and rates the two models as similar (1.92 for DiT-XL and 2.09 for StyleGAN-XL)." %}
+{% include chamfer/fidelity-density.liquid id="fidelity-density" caption="<strong>Per-sample Chamfer-Fidelity across models:</strong> Distance from each generated sample to its nearest real image. Note that the distributions differ for different models. For DiT-XL/2, most samples lie relatively close to their nearest real image, while the opposite is true for StyleGAN-XL. This difference is reflected in their respective Chamfer-Fidelity scores, which are the means (dashed lines) of the distributions. FID, in contrast, does not provide such analysis out-of-the-box and rates the two models as similar (1.92 for DiT-XL/2 and 2.09 for StyleGAN-XL)." %}
 
 {% include chamfer/fidelity-density.liquid id="coverage-density" data="coverage_density" images="/assets/img/chamfer/coverage/" note="Each row: the real image whose distance is closest to the marker, and the model's generated sample nearest to it." caption="<strong>Per-sample Chamfer-Coverage:</strong> Distance from each real image to the model's nearest generated sample; dashed lines mark each model's mean. DiT-XL/2 has a lower mean than StyleGAN-XL (53.9 vs 62.6), consistent with its better Chamfer-Coverage. Real images with a small distance have a close match in the generated set, while those with a large distance do not. Hence, per-sample Chamfer-Coverage shows which real images a model fails to represent." %}
 
