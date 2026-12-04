@@ -105,11 +105,22 @@ _styles: |
     --ch-issue: #47cd89;
     --ch-issue-bg: #202e28;
   }
-  body d-article .ch-roadmap > :last-child {
+  /* A finding from the benchmark: the same block in blue. */
+  .ch-finding {
+    --ch-issue: #175cd3;
+    --ch-issue-bg: #eff4fa;
+  }
+  html[data-theme="dark"] .ch-finding {
+    --ch-issue: #53b1fd;
+    --ch-issue-bg: #202834;
+  }
+  body d-article .ch-roadmap > :last-child,
+  body d-article .ch-finding > :last-child {
     margin-bottom: 0;
   }
   body d-article .ch-issue,
-  body d-article .ch-roadmap {
+  body d-article .ch-roadmap,
+  body d-article .ch-finding {
     /* The paragraph above adds 1em, so 0.5rem here makes the gaps above and below the same. */
     margin: 0.5rem 0 1.5rem;
     padding: 0.9rem 1.15rem;
@@ -125,17 +136,21 @@ _styles: |
   body d-article .ch-issue > :last-child {
     margin-bottom: 0;
   }
-  /* Lists in these blocks (the rhetorical questions, the roadmap): lines as close as a paragraph's. */
+  /* Lists in these blocks (the rhetorical questions, the roadmap), and lists marked {: .ch-tight}:
+     lines as close as a paragraph's. Put {: .ch-tight} on its own line above the list: below it,
+     Prettier indents it into the last item and kramdown drops it. */
   body d-article .ch-questions ul,
   body d-article .ch-roadmap ul {
     margin: 0;
   }
   body d-article .ch-questions li,
-  body d-article .ch-roadmap li {
+  body d-article .ch-roadmap li,
+  body d-article ul.ch-tight li {
     margin: 0 0 0.25rem;
   }
   body d-article .ch-questions li:last-child,
-  body d-article .ch-roadmap li:last-child {
+  body d-article .ch-roadmap li:last-child,
+  body d-article ul.ch-tight li:last-child {
     margin-bottom: 0;
   }
   /* d-article is a grid, so margins add up instead of collapsing: a heading's bottom margin
@@ -289,9 +304,24 @@ Still to write in the Chamfer section: the formulation (just give the formula).
 
 {% include chamfer/ranking-chart.liquid id="ranking" caption="<strong>Fidelity and coverage for class-conditional ImageNet 256:</strong> 100K generated samples vs 100K reference samples, using normalized DINOv2-Giant features. Marker area shows model size. Hover or click a model to see its best and worst samples ranked by Chamfer-Fidelity" %}
 
+Our metric reveals some interesting trends, and overturns a few accepted notions.
+
+<div class="ch-finding" markdown="1">
+
+In the last few years, several few-step generative models (like IMM <d-cite key="zhou2025inductive"></d-cite>, iMF <d-cite key="geng2025improved"></d-cite> and Drifting <d-cite key="deng2026generative"></d-cite>) have claimed to match or beat multi-step diffusion models such as DiT <d-cite key="peebles2023scalable"></d-cite>. Those comparisons rested mostly on FID, which, as we showed, can be gamed. Under our metric, they still lag behind DiT. We explore this qualitatively in the [next section](#qualitative-analysis).
+
+</div>
+
 ## Qualitative Analysis
 
-Chamfer distance is an average of per-sample distances, each measuring how far one image is from the other set. Hence, every score can be traced back to the images that produce it. Below, we use these per-sample distances to break down the performance of a model by class and to compare models on fidelity and on coverage.
+Chamfer distance is an average of per-sample distances, each measuring how far each image is from the other set.
+
+{: .ch-tight}
+
+- Unlike FD metrics, it does not reduce a distribution to a Gaussian, and keeps each image's contribution to the score.
+- Unlike Precision/Recall and other ball-based metrics, it does not threshold each image to a binary decision.
+
+As a consequence, each image contributes a real-valued distance to the score, which is more informative than a binary in/out decision. The final score is simply an aggregate of these per-sample distances. It can be traced back to the images that produce it, which allows for further fine-grained analysis. Below, we use these per-sample distances to break down the performance of a model by class and to compare models on fidelity and on coverage.
 
 {% include chamfer/fidelity-density.liquid id="class-density" data="class_density" images="/assets/img/chamfer/class/" stack=true caption="<strong>Per-sample Chamfer-Fidelity within a class:</strong> Distances of 1,000 generated samples per class to their nearest real image; the dashed line is the class mean. Image quality decreases as distance grows. Note that the performance of both models is not uniform across classes: they model some classes, such as cheeseburger, considerably better than others, such as hot-air balloon. This view also allows comparision between models on a single class." %}
 
