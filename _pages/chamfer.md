@@ -153,6 +153,44 @@ _styles: |
   body d-article ul.ch-tight li:last-child {
     margin-bottom: 0;
   }
+  /* A question that folds its answer away: <details class="ch-more"><summary>question</summary>answer</details>.
+     Closed by default; the question, in the link colour with a turning arrow, opens it.
+     No panel (the theme gives every details one), so the fold stays a quiet aside. */
+  body d-article details.ch-more {
+    margin: 0.3rem 0 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+  body d-article details.ch-more > summary {
+    display: block;
+    width: fit-content;
+    cursor: pointer;
+    list-style: none;
+    color: var(--global-theme-color);
+  }
+  body d-article details.ch-more > summary::-webkit-details-marker {
+    display: none;
+  }
+  body d-article details.ch-more > summary::before {
+    content: "";
+    display: inline-block;
+    margin-right: 0.5em;
+    vertical-align: 0.1em;
+    border-left: 6px solid currentColor;
+    border-top: 4.5px solid transparent;
+    border-bottom: 4.5px solid transparent;
+    transition: transform 0.15s ease;
+  }
+  body d-article details.ch-more[open] > summary {
+    margin-bottom: 0.3rem;
+  }
+  body d-article details.ch-more[open] > summary::before {
+    transform: rotate(90deg);
+  }
+  body d-article details.ch-more > summary:hover {
+    text-decoration: underline;
+  }
   /* d-article is a grid, so margins add up instead of collapsing: a heading's bottom margin
      would stack on a figure box's top margin, or on the next heading's. Whatever comes straight
      after a heading starts at the heading's own margin, as text does. A figure may put one or
@@ -196,13 +234,13 @@ Image generation has advanced a lot over the last decade. Because a model is jud
 
 <div class="ch-issue ch-questions" markdown="1">
 
-- But what exactly do these numbers measure ? What can they miss ?
-- What if I told you that even on a simple 2D example, it is possible to break all popular existing metrics ?
-- Would you still trust the rankings established by them ?
+- But what exactly do these metrics measure? What can they miss?
+- What if I told you that a simple 2D example breaks every popular metric?
+- Would you still trust the rankings established by them?
 
 </div>
 
-These question grows more pressing as models improve at a remarkable pace. To start things off, consider a simple 2D example: two sets of pentagons that are clearly different. Can popular metrics tell them apart?
+These questions grow more pressing as models improve at a remarkable pace. To start things off, consider a simple 2D example: two sets of pentagons that are _clearly different_. Can popular metrics tell them apart?
 
 {% include chamfer/pentagon-sets.liquid %}
 
@@ -215,8 +253,8 @@ As shown above, existing metrics cannot tell these two visibly distinct sets apa
 <div class="ch-roadmap" markdown="1">
 
 - Before we can talk about a solution, it is important to discuss about the existing evaluation metrics, what they aim to measure and how they can be deficient.
-- Then we talk about our proposed method, and how it is an intuitive way to measure performance.
-- We benchmark modern generative models using our metric, which reveals some surprising trends.
+- Then, we talk about our proposed method, and how it is an intuitive way to measure performance.
+- Finally, we benchmark modern generative models using our metric, which reveals some surprising trends.
 
 </div>
 
@@ -226,7 +264,8 @@ As shown above, existing metrics cannot tell these two visibly distinct sets apa
 
 This family of metrics includes popular metrics like FID <d-cite key="fid"></d-cite>, FD<sub>DINOv2</sub> <d-cite key="dgm-eval"></d-cite>, KID <d-cite key="kid"></d-cite> among others. They reduce the discrepancy between two distributions as a **single symmetric** score. A single score cannot tell apart different failures modes of a generative model, and we discuss that <a class="ch-red" href="#issue-conflation">shortly</a>. Before we do that, here is a brief overview of the two main lines of work:
 
-- **FD under a Gaussian assumption:** This line of work includes popular metrics like FID <d-cite key="fid"></d-cite>, FD<sub>DINOv2</sub> <d-cite key="dgm-eval"></d-cite> and FDr<sup>K</sup> <d-cite key="yang2026representationfrechetlossvisual"></d-cite>. They embed the real and generated images with a pretrained encoder, fit a Gaussian to each set and report the Fréchet distance between the Gaussians. Since the full feature distributions are summarized by a Gaussian, these metrics only compare the first two moments of the distributions. If two distinct sets have the same mean and covariance (as shown in the [pentagon example](#pentagon)), these metrics give a perfect score of zero, even though the sets are clearly different.
+- **FD under a Gaussian assumption:** FID <d-cite key="fid"></d-cite>, FD<sub>DINOv2</sub> <d-cite key="dgm-eval"></d-cite> and FDr<sup>K</sup> <d-cite key="yang2026representationfrechetlossvisual"></d-cite> reduce the real and generated distributions to a Gaussian each, and measure how far apart the two Gaussians are.
+  <details class="ch-more"><summary>But does it make sense to do this?</summary>Not really. Since the full feature distributions are summarized by a Gaussian, these metrics only compare the first two moments of the distributions. If two distinct sets have the same mean and covariance (as shown in the <a href="#pentagon">pentagon example</a>), these metrics give a perfect score of zero, even though the sets are clearly different.</details>
 - **MMD-based metrics:** A different line of work, such as KID <d-cite key="kid"></d-cite> and CMMD <d-cite key="rethinking-fid"></d-cite>, avoids the Gaussian assumption altogether by comparing the two sets through Maximum Mean Discrepancy (MMD) <d-cite key="mmd-test"></d-cite>.
 
 <div class="ch-issue" id="issue-conflation" markdown="1">
