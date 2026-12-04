@@ -288,20 +288,36 @@ This can be demonstrated by a practical example too. The illustration below show
 
 ### Disentangled Metrics
 
-To address this limitation, disentangled metrics such as Precision/Recall <d-cite key="improved-pr"></d-cite> and Density/Coverage<d-cite key="density-and-coverage"></d-cite> have been proposed, that report two scores separately: one for fidelity and another for coverage. Although they aim to solve the problem of conflation, the formulation of these metrics introduces a new set of problems, which we will discuss <a class="ch-red" href="#issue-inflated-balls">shortly</a>.
+To address this limitation, disentangled metrics such as Precision/Recall <d-cite key="improved-pr"></d-cite> and Density/Coverage <d-cite key="density-and-coverage"></d-cite> have been proposed, that report two scores separately: one for fidelity and another for coverage. Although they aim to solve the problem of conflation, the formulation of these metrics introduces a new set of problems, which we will discuss <a class="ch-red" href="#issue-inflated-balls">shortly</a>.
 
-Existing disentangled metrics follow the _KNN-ball framework_, which was first introduced by Precision and Recall. Subsequent followups change the scoring rule slightly, but the core principle remains the same:
+Existing disentangled metrics follow the _KNN-ball framework_, which was first introduced by Precision and Recall. Subsequent follow-ups change the scoring rule slightly, but the core principle remains the same:
 
-1. Manifold Approximation: Approximate one distribution by place an isotropic ball around every sample. The radius is set by the distance of the sample to its k-th nearest neighbour in the same set.
+1. Manifold Approximation: Approximate one distribution by placing an isotropic ball around every sample. The radius is set by the distance of the sample to its k-th nearest neighbour in the same set.
 2. Binary membership test: Use binary membership to check whether other samples from the other distribution lie in this approximated manifold.
 
 The [pentagon example](#pentagon) above walks through both steps visually for different metrics.
 
-<div class="ch-issue" id="issue-inflated-balls" markdown="1">
+<!-- <div class="ch-issue" id="issue-inflated-balls" markdown="1">
 
 #### Issue: Inflated Balls and a Binary Test
 
 In practice, these metrics are unreliable even in simple 2D cases: in the [pentagon example](#pentagon), two clearly different sets get perfect scores. Isotropic balls cover not only regions along the true manifold, but also large off-manifold regions far from any real data. Since these metrics rely only on binary membership tests on the approximated support, samples that are far from the true manifold can still be counted as valid, as long as they fall inside some ball.
+
+</div> -->
+
+<div class="ch-issue" id="issue-inflated-balls" markdown="1">
+
+#### Issue: A binary test that can be gamed
+
+A sample counts as valid as long as it lands inside a ball:
+
+{: .ch-tight}
+
+- **Balls overlap by design.** The radii of the balls are chosen so that they overlap and join into one connected region.
+- **They can be huge.** When samples are far apart, the radius is large, and a single ball covers an arbitrarily large region.
+- **Thresholding.** The test only registers a binary decision: so a sample at the edge of a ball, far from any real data, scores the same as a sample sitting close to a real data point.
+
+This implies that the binary test can be gamed: it can assign a perfect score to two very distinct sets, as long as their samples are sufficiently far apart (see the [pentagon example](#pentagon)).
 
 </div>
 
