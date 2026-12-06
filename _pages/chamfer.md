@@ -262,17 +262,21 @@ As shown above, existing metrics cannot tell these two visibly distinct sets apa
 
 ### Distributional Metrics
 
-This family of metrics includes popular metrics like FID <d-cite key="fid"></d-cite>, FD<sub>DINOv2</sub> <d-cite key="dgm-eval"></d-cite> and KID <d-cite key="kid"></d-cite>, among others. They reduce the discrepancy between two distributions to a **single symmetric** score. A single score cannot tell apart different failure modes of a generative model, and we discuss that <a class="ch-red" href="#issue-conflation">shortly</a>. Before we do that, here is a brief overview of the two main lines of work:
+This family of metrics includes popular metrics like FID <d-cite key="fid"></d-cite>, FD<sub>DINOv2</sub> <d-cite key="dgm-eval"></d-cite>, KID <d-cite key="kid"></d-cite> and CMMD <d-cite key="rethinking-fid"></d-cite>, among others. They reduce the discrepancy between two distributions to a **single symmetric** score.
+
+<!-- A single score cannot tell apart different failure modes of a generative model, and we discuss that <a class="ch-red" href="#issue-conflation">shortly</a>. -->
+
+<!-- Before we do that, here is a brief overview of the two main lines of work:
 
 - **FD under a Gaussian assumption:** FID <d-cite key="fid"></d-cite>, FD<sub>DINOv2</sub> <d-cite key="dgm-eval"></d-cite> and FDr<sup>K</sup> <d-cite key="yang2026representationfrechetlossvisual"></d-cite> reduce the real and generated distributions to a Gaussian each, and measure how far apart the two Gaussians are.
   <details class="ch-more"><summary>But does it make sense to do this?</summary>Not really. Since the full feature distributions are summarized by a Gaussian, these metrics only compare the first two moments of the distributions. If two distinct sets have the same mean and covariance (as shown in the <a href="#pentagon">pentagon example</a>), these metrics give a perfect score of zero, even though the sets are clearly different.</details>
-- **MMD-based metrics:** A different line of work, such as KID <d-cite key="kid"></d-cite> and CMMD <d-cite key="rethinking-fid"></d-cite>, avoids the Gaussian assumption altogether by comparing the two sets through Maximum Mean Discrepancy (MMD) <d-cite key="mmd-test"></d-cite>.
+- **MMD-based metrics:** A different line of work, such as KID <d-cite key="kid"></d-cite> and CMMD <d-cite key="rethinking-fid"></d-cite>, uses Maximum Mean Discrepancy (MMD) <d-cite key="mmd-test"></d-cite> to compare the two sets. -->
 
 <div class="ch-issue" id="issue-conflation" markdown="1">
 
 #### Issue: A single score conflates Fidelity and Coverage
 
-Regardless of formulation, these metrics suffer from a broader problem. A single symmetric score tells how large the discrepancy between two distributions is, but not where it comes from. A generative model can be deficient along two distinct axes: **fidelity**, whether its samples look realistic, and **coverage**, whether it covers the full range of the real data. A single symmetric number conflates these two axes, making it hard to meaningfully analyze and compare the performance of different generative models.
+A single symmetric score tells how large the discrepancy between two distributions is, but not where it comes from. A generative model can be deficient along two distinct axes: **fidelity**, whether its samples look realistic, and **coverage**, whether it covers the full range of the real data. A single symmetric number conflates these two axes, making it hard to meaningfully analyze and compare the performance of different generative models.
 
 </div>
 
@@ -280,7 +284,7 @@ Consider the illustration below, which shows three generative models:
 
 {% include chamfer/conflation.liquid id="conflation" caption="<strong>Distributional metrics conflate fidelity and coverage:</strong> Each score is the squared MMD with a Gaussian kernel (bandwidth σ = 1). Reported scores are multiplied by 100." %}
 
-Let us score each model with MMD. Any reasonable metric would rank Model A better than Model B and Model C, which MMD does. However, a single symmetric score can assign the same value to Model B and Model C, even when they are deficient in very different ways.
+Let us score each model with MMD <d-cite key="mmd-test"></d-cite>, which is used by metrics like KID and CMMD. Any reasonable metric would rank Model A better than Model B and Model C, which MMD does. However, a single symmetric score can assign the same value to Model B and Model C, even when they are deficient in very different ways.
 
 This can be demonstrated by a practical example too. The illustration below shows random samples from BigGAN <d-cite key="brock2018large"></d-cite> and IMM (1 step) <d-cite key="zhou2025inductive"></d-cite> for different ImageNet classes. Looking at the samples, one can see that IMM has more visually diverse samples. Yet FID ranks BigGAN ahead (6.67 vs 8.11) and does not capture this obvious visual difference.
 
@@ -321,11 +325,11 @@ This implies that the binary test can be gamed: it can assign a perfect score to
 
 </div>
 
-A simple experiment shows this on real images. We take 5K random LAION-5B images <d-cite key="laion5b"></d-cite> and distort each one: we encode it with a pretrained Stable Diffusion VAE <d-cite key="stable-diffusion"></d-cite>, add Gaussian noise with standard deviation $$\sigma$$ to the latent, and decode it back. A larger $$\sigma$$ gives a stronger distortion.
+A simple experiment shows this on real images. We take 5K random LAION-5B images <d-cite key="laion5b"></d-cite> and distort each one: we encode it with a pretrained Stable Diffusion VAE <d-cite key="stable-diffusion"></d-cite>, add Gaussian noise with standard deviation $$\sigma$$ to the latent, and decode it back. This gives us distorted versions of the original images.
 
 {% include chamfer/inflated-ball.liquid id="inflated-ball" caption="<strong>Inflated balls hide distortions:</strong> As the noise level rises, the distorted images move away from the manifold. However, since they stay inside the ball, they are counted as real." %}
 
-As the noise grows, the distorted images get visibly worse, yet the KNN-ball metrics barely register this change. As long as distorted samples stay inside the inflated balls, the binary membership test counts them as valid. The complete results can be found in the [paper](https://arxiv.org/pdf/2611.40442).
+The distorted images are visibly worse, yet the KNN-ball metrics barely register this change. As long as distorted samples stay inside the inflated balls, the binary membership test counts them as valid. The complete results can be found in the [paper](https://arxiv.org/pdf/2611.40442).
 
 ## Proposed Metric
 
