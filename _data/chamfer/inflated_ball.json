@@ -437,5 +437,7 @@
     "00519/sigma_0.20.webp",
     "00519/sigma_0.225.webp"
   ],
+  "zoom": { "c": [0.43, 0.47], "z": 2.0 },
+  "scores": { "precision": "1.00", "recall": "1.00" },
   "source": "Videos/image-distortion/beat02_ball.py geometry (the paper's fig:ball-insensitivity, scaled 3x) and LAION image 00519 with its SD-VAE latent-noise distortions; loaded by bin/chamfer/inflated_ball.py"
 }

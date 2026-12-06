@@ -1,15 +1,17 @@
 # The words of the inflated-ball figure (_includes/chamfer/inflated-ball.liquid),
-# as the image-distortion video has them. Edit freely; the picture and images are
+# as the tweet 4 video has them. Edit freely; the picture, images and scores are
 # in inflated_ball.json.
 #
 #   reference  the label over x's image
 #   distorted  the label over its distorted version
 #   x          the real sample the ball is drawn around
 #   kth        the label by x's k-th nearest real neighbour, which sets the ball's radius
-#   noise      the label of the noise-level slider
+#   precision  the name before the Precision score
+#   recall     the name before the Recall score
 
 reference: reference
 distorted: distorted
 x: x
 kth: k-th NN
-noise: noise level
+precision: Precision
+recall: Recall

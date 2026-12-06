@@ -1,363 +1,142 @@
 {%- comment -%}
   The inflated ball: the paper's fig:ball-insensitivity (the image-distortion
-  experiment) made interactive, as the video's ball beat draws it. Real samples
-  lie on a data manifold; a KNN ball is drawn around one of them, x, out to its
-  k-th nearest real neighbour. The reader moves the noise level, and x's
-  distorted version leaves the manifold (one mark per level so far, in that
-  level's colour) while its image worsens; every mark stays inside the ball,
-  and so is counted real. While the figure is on screen it plays by itself
-  (up through the levels, back down, and again) until the reader moves the
-  slider. Drawn by
-  assets/js/chamfer/inflated-ball.js.
+  experiment), played live as the tweet 4 video
+  (Chamfer/tweets/04-distortion/anim-zoomfirst.html) shows it: the Reference and
+  the Distorted (sigma = 0.225) big, zoomed in with Precision and Recall, zoomed
+  out; then the images move right and the ball diagram draws, ending with the
+  distorted mark inside the ball and its tick. Laid out at the video's
+  1920 x 1080 and scaled to the box; it loops while on screen, and a click stops
+  it on the last frame. Played by assets/js/chamfer/inflated-ball.js.
 
   Parameters:
     caption    optional; a caption under the box
     id         the box's link target (default inflated-ball)
 
-  The picture and images are in _data/chamfer/inflated_ball.json, written by
-  bin/chamfer/inflated_ball.py. The words are in _data/chamfer/inflated_ball_text.yml.
+  The picture, images, zoom and scores are in _data/chamfer/inflated_ball.json,
+  written by bin/chamfer/inflated_ball.py. The words are in
+  _data/chamfer/inflated_ball_text.yml.
 {%- endcomment -%}
 {% include chamfer/controls.liquid %}
 {%- assign ib = site.data.chamfer.inflated_ball -%}
 {%- assign ib_text = site.data.chamfer.inflated_ball_text -%}
 {%- assign ib_id = include.id | default: 'inflated-ball' -%}
-{%- assign ib_images = '/assets/img/chamfer/distortion/' | relative_url -%}
-{%- assign ib_last = ib.sigmas.size | minus: 1 -%}
 {%- unless ib_assets_added %}
   <style>
-    .ib {
-      --ib-real: #2f80ed;
-      --ib-real-dk: #1d5fb8;
-      --ib-ball: #4e6a8a;
-      --ib-ball-fill: rgba(78, 106, 138, 0.12);
-      --ib-manifold: #b7bdc8;
-      --ib-ok: #1f9d72;
-      --ib-c: {{ ib.colors[0] }};
-    }
-    html[data-theme='dark'] .ib {
-      --ib-real-dk: #8db8f5;
-      --ib-ball: #8ea6c4;
-      --ib-ball-fill: rgba(142, 166, 196, 0.14);
-      --ib-manifold: #636a76;
-      --ib-ok: #3cc492;
-    }
-    /* The picture, and beside it x's image over its distorted version. On a phone the images go under it, side by side. */
-    .ib-main {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 10rem;
-      align-items: center;
-      gap: 1.5rem;
-    }
-    .ib-plot {
+    .ibv-wrap {
       position: relative;
+      aspect-ratio: 1920 / 864; /* the stage's rows 60 to 924 (CROP_TOP in the script): no empty band above or below */
+      overflow: hidden;
+      cursor: pointer;
     }
-    .ib-svg {
-      display: block;
-      width: 100%;
-      height: auto;
+    .ibv-stage {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      transform-origin: 0 0;
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    }
+    .ibv-stage svg {
+      position: absolute;
       overflow: visible;
     }
-    .ib-dot {
-      fill: var(--ib-manifold);
-    }
-    .ib-ball {
-      fill: var(--ib-ball-fill);
-      stroke: var(--ib-ball);
-      stroke-width: 0.022;
-    }
-    .ib-radius {
-      stroke: var(--global-text-color);
-      stroke-width: 0.026;
-      stroke-linecap: round;
-    }
-    .ib-real {
-      fill: var(--ib-real);
-      stroke: var(--global-bg-color);
-      stroke-width: 0.02;
-    }
-    .ib-real.ib-x {
-      stroke: var(--ib-real-dk);
-      stroke-width: 0.03;
-    }
-    .ib-real.ib-kth {
-      stroke: var(--ib-ball);
-      stroke-width: 0.035;
-    }
-    .ib-path {
-      stroke-width: 0.018;
-      stroke-dasharray: 0.05 0.045;
-      stroke-linecap: round;
-      opacity: 0.85;
-    }
-    .ib-star {
-      stroke: var(--global-bg-color);
-      stroke-width: 0.018;
-    }
-    .ib-tick {
-      fill: none;
-      stroke: var(--ib-ok);
-      stroke-width: 0.03;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      opacity: 0;
-      transition: opacity 0.25s ease;
-    }
-    .ib-tick.ib-on {
-      opacity: 1;
-    }
-    /* Labels sit over the picture in page type, so they keep their size on a phone. */
-    .ib-lbl {
+    .ibv-lab {
       position: absolute;
-      transform: translate(-50%, -50%);
-      white-space: nowrap;
-      line-height: 1;
-      pointer-events: none;
-    }
-    .ib-lbl-x {
-      font-family: KaTeX_Math, 'Times New Roman', serif;
-      font-size: 1.4rem;
-      font-style: italic;
-      color: var(--ib-real-dk);
-    }
-    .ib-lbl-kth {
-      transform: translate(0, -50%);
-      font-size: 0.82rem;
-      color: var(--ib-ball);
-    }
-    .ib-images {
-      display: flex;
-      flex-direction: column;
-      gap: 0.8rem;
-    }
-    .ib-tile {
-      margin: 0;
-      text-align: center;
-    }
-    .ib-tile .ch-label {
-      display: block;
-      margin-bottom: 0.3rem;
-    }
-    .ib-img {
-      display: grid;
-      padding: 2px;
-      border: 3px solid var(--ib-real);
-      border-radius: 8px;
-      background: var(--global-bg-color);
-    }
-    .ib-img-dis {
-      border-color: var(--ib-c);
-      transition: border-color 0.3s ease;
-    }
-    .ib-img img {
-      grid-area: 1 / 1;
-      display: block;
-      width: 100%;
-      height: auto;
-      aspect-ratio: 1;
-      object-fit: cover;
-      border-radius: 4px;
-    }
-    .ib-img-dis img {
-      opacity: 0;
-      transition: opacity 0.3s ease;
-    }
-    .ib-img-dis img.ib-on {
-      opacity: 1;
-    }
-    /* The noise level: a slider with one stop per level, coloured along the paper's distortion ramp.
-       Where the fill ends and where the knob sits are set inline by the script, not with var() inside
-       calc(): the production CSS minifier breaks var(--name) there into var( -  - name). */
-    .ib-slider {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr) 5.5rem;
-      align-items: center;
-      gap: 0.4rem 1.1rem;
-      margin-top: 1rem;
-    }
-    .ib-range {
-      position: relative;
-      height: 2.6rem;
-    }
-    .ib-track,
-    .ib-fill {
-      position: absolute;
-      top: 0.75rem;
-      left: 9px;
-      right: 9px;
-      height: 4px;
-      margin-top: -2px;
-      border-radius: 2px;
-    }
-    .ib-track {
-      background: var(--global-divider-color);
-    }
-    .ib-fill {
-      background: linear-gradient(90deg, {{ ib.colors | join: ', ' }});
-      transition: clip-path 0.35s ease;
-    }
-    .ib-stop {
-      position: absolute;
-      top: 0.75rem;
-      width: 10px;
-      height: 10px;
-      margin: -5px 0 0 -5px;
-      border: 2px solid var(--global-bg-color);
-      border-radius: 50%;
-      box-sizing: border-box;
-    }
-    .ib-stop-label {
-      position: absolute;
-      top: 1.45rem;
-      transform: translateX(-50%);
-      font-size: 0.72rem;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-      color: var(--global-text-color-light);
-    }
-    .ib-knob {
-      position: absolute;
-      top: 0.75rem;
-      width: 18px;
-      height: 18px;
-      margin: -9px 0 0 -9px;
-      border: 3px solid var(--global-bg-color);
-      border-radius: 50%;
-      box-sizing: border-box;
-      background: var(--ib-c);
-      box-shadow: 0 0 0 1px var(--ib-c);
-      transition:
-        left 0.35s ease,
-        background-color 0.3s ease,
-        box-shadow 0.3s ease;
-      pointer-events: none;
-    }
-    /* The real slider sits on top, unseen: it takes the pointer and the keys and tells screen readers the level. */
-    .ib-input {
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      width: 100%;
-      height: 100%;
-      margin: 0;
-      opacity: 0;
-      cursor: pointer;
-      -webkit-appearance: none;
-      appearance: none;
-    }
-    .ib-input::-webkit-slider-thumb {
-      width: 18px;
-      height: 18px;
-      -webkit-appearance: none;
-      appearance: none;
-    }
-    .ib-input::-moz-range-thumb {
-      width: 18px;
-      height: 18px;
-      border: 0;
-    }
-    .ib-input:focus-visible ~ .ib-knob {
-      outline: 2px solid var(--global-theme-color);
-      outline-offset: 2px;
-    }
-    .ib-out {
-      font-size: 1rem;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
+      font-size: 34px;
+      font-weight: 600;
+      line-height: 44px;
       color: var(--global-text-color);
     }
-    .ib-out i {
-      font-family: KaTeX_Math, 'Times New Roman', serif;
+    #ibv-labR {
+      color: #2f80ed;
     }
-    @media (max-width: 640px) {
-      .ib-main {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 1rem;
-      }
-      .ib-images {
-        flex-direction: row;
-        justify-content: center;
-        gap: 1rem;
-      }
-      .ib-tile {
-        width: 40%;
-      }
-      .ib-slider {
-        grid-template-columns: auto minmax(0, 1fr);
-      }
-      .ib-range {
-        grid-column: 1 / -1;
-        grid-row: 2;
-      }
-      .ib-out {
-        justify-self: end;
-      }
+    .ibv-img {
+      position: absolute;
+      border-radius: 14px;
+      overflow: hidden;
+      box-sizing: border-box;
     }
-    @media (prefers-reduced-motion: reduce) {
-      .ib * {
-        transition: none !important;
-      }
+    .ibv-zm {
+      position: absolute;
+      inset: 0;
+      transform-origin: 0 0;
+    }
+    .ibv-stage img {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      margin: 0;
+      border-radius: 0;
+      object-fit: cover;
+    }
+    .ibv-real {
+      border: 5px solid #2f80ed;
+    }
+    .ibv-gen {
+      border: 6px solid #f08a2c;
+    }
+    .ibv-row {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      white-space: nowrap;
+      opacity: 0;
+    }
+    .ibv-name {
+      font-size: 34px;
+      font-weight: 600;
+      color: var(--global-text-color);
+    }
+    .ibv-pill {
+      padding: 6px 20px;
+      border-radius: 28px;
+      font-size: 30px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #1a7f4b;
+      background: #e2f3e8;
+    }
+    .ibv-row .ibv-pill {
+      margin-right: 40px;
+    }
+    .ibv-row .ibv-pill:last-child {
+      margin-right: 0;
+    }
+    html[data-theme='dark'] #ibv-labR {
+      color: #79adf2;
+    }
+    html[data-theme='dark'] #ibv-labD {
+      color: #e0784a !important;
+    }
+    html[data-theme='dark'] .ibv-pill {
+      color: #6fd3a0;
+      background: rgba(26, 127, 75, 0.25);
     }
   </style>
 {%- endunless %}
-<div id="{{ ib_id }}" class="ib ch-box l-page" data-inflated-ball>
-  <div class="ib-main">
-    <div class="ib-plot">
-      <svg class="ib-svg" viewBox="{{ ib.view | join: ' ' }}" aria-hidden="true"></svg>
-      <span class="ib-lbl ib-lbl-x" aria-hidden="true">{{ ib_text.x }}</span>
-      <span class="ib-lbl ib-lbl-kth" aria-hidden="true">{{ ib_text.kth }}</span>
+<div id="{{ ib_id }}" class="ib ch-box l-page" data-inflated-ball data-images="{{ '/assets/img/chamfer/distortion/' | relative_url }}">
+  <div class="ibv-wrap">
+    <div class="ibv-stage">
+      <svg id="ibv-fig" aria-hidden="true"></svg>
+      <div class="ibv-img ibv-real" id="ibv-imgR"><div class="ibv-zm" id="ibv-zR"></div></div>
+      <div class="ibv-img ibv-gen" id="ibv-imgD"><div class="ibv-zm" id="ibv-zD"></div></div>
+      <div class="ibv-img ibv-real" id="ibv-cR"></div>
+      <div class="ibv-img ibv-gen" id="ibv-cD"></div>
+      <div class="ibv-lab" id="ibv-labR">{{ ib_text.reference | capitalize }}</div>
+      <div class="ibv-lab" id="ibv-labD">{{ ib_text.distorted | capitalize }}</div>
+      <div class="ibv-row" id="ibv-row">
+        <span class="ibv-name">{{ ib_text.precision }}</span><span class="ibv-pill">{{ ib.scores.precision }}</span>
+        <span class="ibv-name">{{ ib_text.recall }}</span><span class="ibv-pill">{{ ib.scores.recall }}</span>
+      </div>
     </div>
-    <div class="ib-images">
-      <figure class="ib-tile">
-        <span class="ch-label">{{ ib_text.reference }}</span>
-        <div class="ib-img"><img src="{{ ib_images }}{{ ib.reference }}" alt="{{ ib_text.reference }}" width="512" height="512" loading="lazy"></div>
-      </figure>
-      <figure class="ib-tile">
-        <span class="ch-label">{{ ib_text.distorted }}</span>
-        <div class="ib-img ib-img-dis">
-          {%- for f in ib.distorted %}
-            <img
-              {% if forloop.first %}
-                class="ib-on"
-              {% endif %}
-              src="{{ ib_images }}{{ f }}"
-              alt="{{ ib_text.distorted }}, σ = {{ ib.sigmas[forloop.index0] }}"
-              width="512"
-              height="512"
-              loading="lazy"
-            >
-          {%- endfor %}
-        </div>
-      </figure>
-    </div>
-  </div>
-  <div class="ib-slider">
-    <span class="ch-label" id="{{ ib_id }}-noise">{{ ib_text.noise }}</span>
-    <div class="ib-range">
-      <div class="ib-track"></div>
-      <div class="ib-fill" style="clip-path: inset(0 100% 0 0)"></div>
-      {%- for s in ib.sigmas %}
-        {%- assign ib_at = forloop.index0 | times: 1.0 | divided_by: ib_last %}
-        <span class="ib-stop" style="left: calc(9px + {{ ib_at }} * (100% - 18px)); background: {{ ib.colors[forloop.index0] }}"></span>
-        <span class="ib-stop-label" style="left: calc(9px + {{ ib_at }} * (100% - 18px))">{{ s }}</span>
-      {%- endfor %}
-      <input
-        class="ib-input"
-        type="range"
-        min="0"
-        max="{{ ib_last }}"
-        step="1"
-        value="0"
-        aria-labelledby="{{ ib_id }}-noise"
-        aria-valuetext="σ = {{ ib.sigmas[0] }}"
-      >
-      <span class="ib-knob" style="left: 9px"></span>
-    </div>
-    <output class="ib-out" aria-hidden="true"
-      ><i>σ</i> = <span>{{ ib.sigmas[0] }}</span></output
-    >
   </div>
   <script type="application/json" class="ib-data">
-    {"data": {{ ib | jsonify }}, "text": {{ ib_text | jsonify }}}
+    {{ ib | jsonify }}
   </script>
 </div>
 {%- if include.caption %}

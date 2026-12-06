@@ -2,10 +2,12 @@
 """Load the inflated-ball picture (the image-distortion experiment) into the site.
 
 The figure drawn by _includes/chamfer/inflated-ball.liquid is the paper's
-fig:ball-insensitivity made interactive: real samples on a data manifold, the
-KNN ball around one of them (x), and distorted versions of x that leave the
-manifold as the noise level rises but stay inside the ball. Beside it, x's image
-and its distorted version at the chosen noise level.
+fig:ball-insensitivity as the tweet 4 video (Chamfer/tweets/04-distortion,
+anim-zoomfirst.html) shows it: x's image and its distorted version at the last
+noise level, zoomed in, with their Precision and Recall; then real samples on a
+data manifold, the KNN ball around one of them (x), and that distorted version
+off the manifold but still inside the ball. All levels are exported, since the
+geometry is built from them; the figure uses the last.
 
 The geometry is the construction of the video beat
 Videos/image-distortion/beat02_ball.py (itself Illustrations/KNN/ball_insensitivity.py,
@@ -55,6 +57,9 @@ N_BG = 720
 KNN = 3
 RAMP_DEG = 75.0
 LV = (0.25, 0.76)  # distorted sample's distance from x, as a fraction of r, at the first and last sigma
+ZOOM = {"c": [0.43, 0.47], "z": 2.0}  # the video's zoom on IMG_ID: its centre, as fractions of the image, and its factor
+# Precision and Recall at the last sigma: tab:noise-dino gives 0.996 and 0.996; the video shows them as 1.00.
+SCORES = {"precision": "1.00", "recall": "1.00"}
 
 # What the figure shows: the manifold out to HALF_W either side of x, fading out
 # over FADE_W at both ends, and the ball with a margin above and below.
@@ -136,6 +141,8 @@ def dumps(data):
     list of points one point per line, anything else on its key's line if it fits."""
 
     def one(v):
+        if isinstance(v, dict):  # Prettier pads an inline object's braces
+            return "{ " + ", ".join(f"{json.dumps(k)}: {one(w)}" for k, w in v.items()) + " }"
         return json.dumps(v, separators=(", ", ": "), ensure_ascii=False)
 
     lines, items = ["{"], list(data.items())
@@ -204,6 +211,8 @@ def main():
         "ramp": [round(float(np.cos(np.radians(RAMP_DEG))), 4), round(float(-np.sin(np.radians(RAMP_DEG))), 4)],
         "reference": f"{IMG_ID}/clean.webp",
         "distorted": distorted,
+        "zoom": ZOOM,
+        "scores": SCORES,
         "source": (
             "Videos/image-distortion/beat02_ball.py geometry (the paper's fig:ball-insensitivity, scaled 3x) "
             f"and LAION image {IMG_ID} with its SD-VAE latent-noise distortions; loaded by bin/chamfer/inflated_ball.py"
