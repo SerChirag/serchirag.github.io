@@ -43,6 +43,12 @@ ninja.data = [{
           section: "News",},{id: "news-won-the-best-student-poster-award-at-sfu-cs-research-day-2026-for-the-fault-in-our-metrics",
           title: 'Won the Best Student Poster award at SFU CS Research Day 2026 for...',
           description: "",
+          section: "News",},{id: "news-gave-an-invited-research-talk-at-northeastern-university-vancouver",
+          title: 'Gave an invited research talk at Northeastern University – Vancouver 🎤',
+          description: "",
+          section: "News",},{id: "news-at-neurips-2026-in-sydney-to-present-the-fault-in-our-metrics",
+          title: 'At NeurIPS 2026 in Sydney to present The Fault in Our Metrics 🇦🇺...',
+          description: "",
           section: "News",},{
         id: 'social-github',
         title: 'GitHub',
