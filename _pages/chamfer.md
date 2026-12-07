@@ -314,15 +314,9 @@ In practice, these metrics are unreliable even in simple 2D cases: in the [penta
 
 #### Issue: A binary test that can be gamed
 
-A sample counts as valid as long as it lands inside a ball:
+The binary test evaluates whether a sample is close enough to a data point by thresholding the distance. This threshold can change as the distance changes. Hence, it is possible to game the metric by making the threshold more lenient, through increasing the distance between samples and data points. The test only registers a binary decision: how close the sample is to the data point does not matter as long as its distance is below the threshold. A sample just below the threshold may be of poor quality, but the metric can be oblivious to this and still count it as valid.
 
-{: .ch-tight}
-
-- **Balls overlap by design.** The radii of the balls are chosen so that they overlap and join into one connected region.
-- **The size of the ball can change depending on the data.** The radius can change depending on the distribution of real and generated samples, and can vary a lot for different datasets and models. Since the radius determines the threshold, it implies that this threshold can be gamed by changing the data.
-- **Binary Threshold.** The test only registers a yes/no decision: a sample at the edge of a ball, far from any real data, scores the same as a sample sitting close to a real data point.
-
-This implies that the metric can be gamed: it can assign a perfect score to two very distinct sets (see the [pentagon example](#pentagon)).
+We show that these metrics can be gamed: they can assign a perfect score to two very distinct sets as long as the points are sufficiently far apart (see the [pentagon example](#pentagon)).
 
 </div>
 
