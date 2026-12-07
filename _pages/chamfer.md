@@ -252,8 +252,9 @@ As shown above, existing metrics cannot tell these two visibly distinct sets apa
 
 <div class="ch-roadmap" markdown="1">
 
-- Before we can talk about a solution, it is important to discuss the existing evaluation metrics, what they aim to measure and how they can be deficient.
-- Then, we talk about our proposed method, and how it is an intuitive way to measure performance.
+- First, we discuss how many popular metrics are uninformative about the different deficiencies of generative models.
+- Next, we talk about existing metrics that aim to solve this problem, but end up being unreliable.
+- Then, we talk about our proposed method, and how it is intuitive and solves the problems with existing metrics.
 - Finally, we benchmark modern generative models using our metric, which reveals some surprising trends.
 
 </div>
@@ -284,7 +285,7 @@ Consider the illustration below, which shows three generative models:
 
 {% include chamfer/conflation.liquid id="conflation" caption="<strong>Distributional metrics conflate fidelity and coverage:</strong> Each score is the squared MMD with a Gaussian kernel (bandwidth σ = 1). Reported scores are multiplied by 100." %}
 
-Let us score each model with MMD <d-cite key="mmd-test"></d-cite>, which is used by metrics like KID and CMMD. Any reasonable metric would rank Model A better than Model B and Model C, which MMD does. However, a single symmetric score can assign the same value to Model B and Model C, even when they are deficient in very different ways.
+Let us score each model with Maximum Mean Discrepancy (MMD) <d-cite key="mmd-test"></d-cite>, which is used by metrics like KID and CMMD. Any reasonable metric would rank Model A better than Model B and Model C, which MMD does. However, a single symmetric score can assign the same value to Model B and Model C, even when they are deficient in very different ways.
 
 This can be demonstrated by a practical example too. The illustration below shows random samples from BigGAN <d-cite key="brock2018large"></d-cite> and IMM (1 step) <d-cite key="zhou2025inductive"></d-cite> for different ImageNet classes. Looking at the samples, one can see that IMM has more visually diverse samples. Yet FID ranks BigGAN ahead (6.67 vs 8.11) and does not capture this obvious visual difference.
 
@@ -292,9 +293,9 @@ This can be demonstrated by a practical example too. The illustration below show
 
 ### Disentangled Metrics
 
-To address this limitation, disentangled metrics such as Precision/Recall <d-cite key="improved-pr"></d-cite> and Density/Coverage <d-cite key="density-and-coverage"></d-cite> have been proposed, which report two scores separately: one for fidelity and another for coverage. Although they aim to solve the problem of conflation, the formulation of these metrics introduces a new set of problems, which we will discuss <a class="ch-red" href="#issue-inflated-balls">shortly</a>.
+To address this limitation, disentangled metrics such as Precision/Recall <d-cite key="improved-pr"></d-cite> and Density/Coverage <d-cite key="density-and-coverage"></d-cite> have been proposed, which report two scores separately: one for fidelity and another for coverage. Although they aim to solve the problem of conflation, the formulation of existing metrics introduces a new set of problems, which makes them <a class="ch-red" href="#issue-inflated-balls">unreliable</a>.
 
-Existing disentangled metrics follow the _KNN-ball framework_, which was first introduced by Precision and Recall. Subsequent follow-ups change the scoring rule slightly, but the core principle remains the same:
+To understand these problems, we first take a look at how current disentangled metrics work. They have two core steps:
 
 1. **Manifold approximation:** Approximate one distribution by placing an isotropic ball around every sample. The radius is set by the distance of the sample to its k-th nearest neighbour in the same set.
 2. **Binary membership test:** Use binary membership to check whether other samples from the other distribution lie in this approximated manifold.
@@ -327,9 +328,9 @@ This implies that the binary test can be gamed: it can assign a perfect score to
 
 A simple experiment shows this on real images. We take 5K random LAION-5B images <d-cite key="laion5b"></d-cite> and distort each one: we encode it with a pretrained Stable Diffusion VAE <d-cite key="stable-diffusion"></d-cite>, add Gaussian noise with standard deviation $$\sigma$$ to the latent, and decode it back. This gives us distorted versions of the original images.
 
-{% include chamfer/inflated-ball.liquid id="inflated-ball" caption="<strong>Inflated balls hide distortions:</strong> Distorted images are visibly different from their orginal counterpart. However, since they stay inside the ball, they are counted as valid." %}
+{% include chamfer/inflated-ball.liquid id="inflated-ball" caption="<strong>Inflated balls hide distortions:</strong> Distorted images are visibly different from their original counterparts. However, since they stay inside the ball, they are counted as valid." %}
 
-The distorted images are visibly worse, yet the KNN-ball metrics barely register this change. As long as distorted samples stay inside the inflated balls, the binary membership test counts them as valid. The complete results can be found in the [paper](https://arxiv.org/pdf/2611.40442).
+The distorted images are visibly worse, yet existing disentangled metrics barely register this change. As long as distorted samples stay inside the inflated balls, the binary membership test counts them as valid. The complete results can be found in the [paper](https://arxiv.org/pdf/2611.40442).
 
 ## Proposed Metric
 
@@ -367,7 +368,7 @@ Our metric reveals some interesting trends, and overturns a few accepted notions
 
 <div class="ch-finding" markdown="1">
 
-In the last few years, several few-step generative models (like IMM <d-cite key="zhou2025inductive"></d-cite>, iMF <d-cite key="geng2025improved"></d-cite> and Drifting <d-cite key="deng2026generative"></d-cite>) have claimed to match or beat multi-step diffusion models such as DiT <d-cite key="peebles2023scalable"></d-cite>. Those comparisons rested mostly on FID, which, as we showed, can be gamed. Under our metric, they still lag behind DiT. We explore this qualitatively in the [next section](#qualitative-analysis).
+In the last few years, several few-step generative models (like IMM <d-cite key="zhou2025inductive"></d-cite>, iMF <d-cite key="geng2025improved"></d-cite> and Drifting <d-cite key="deng2026generative"></d-cite>) have claimed to match or beat multi-step diffusion models such as DiT <d-cite key="peebles2023scalable"></d-cite>. Those comparisons rested mostly on FID, which, [as we showed](#pentagon), can be gamed. Under our metric, they still lag behind DiT. We explore this qualitatively in the [next section](#qualitative-analysis).
 
 </div>
 
