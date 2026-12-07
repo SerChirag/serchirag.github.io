@@ -327,7 +327,7 @@ This implies that the binary test can be gamed: it can assign a perfect score to
 
 A simple experiment shows this on real images. We take 5K random LAION-5B images <d-cite key="laion5b"></d-cite> and distort each one: we encode it with a pretrained Stable Diffusion VAE <d-cite key="stable-diffusion"></d-cite>, add Gaussian noise with standard deviation $$\sigma$$ to the latent, and decode it back. This gives us distorted versions of the original images.
 
-{% include chamfer/inflated-ball.liquid id="inflated-ball" caption="<strong>Inflated balls hide distortions:</strong> As the noise level rises, the distorted images move away from the manifold. However, since they stay inside the ball, they are counted as real." %}
+{% include chamfer/inflated-ball.liquid id="inflated-ball" caption="<strong>Inflated balls hide distortions:</strong> Distorted images are visibly different from their orginal counterpart. However, since they stay inside the ball, they are counted as valid." %}
 
 The distorted images are visibly worse, yet the KNN-ball metrics barely register this change. As long as distorted samples stay inside the inflated balls, the binary membership test counts them as valid. The complete results can be found in the [paper](https://arxiv.org/pdf/2611.40442).
 
