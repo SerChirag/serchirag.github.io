@@ -319,10 +319,10 @@ A sample counts as valid as long as it lands inside a ball:
 {: .ch-tight}
 
 - **Balls overlap by design.** The radii of the balls are chosen so that they overlap and join into one connected region.
-- **They can be huge.** When samples are far apart, the radius is large, and a single ball covers an arbitrarily large region.
-- **Thresholding.** The test only registers a binary decision: a sample at the edge of a ball, far from any real data, scores the same as a sample sitting close to a real data point.
+- **The size of the ball can change depending on the data.** The radius can change depending on the distribution of real and generated samples, and can vary a lot for different datasets and models. Since the radius determines the threshold, it implies that this threshold can be gamed by changing the data.
+- **Binary Threshold.** The test only registers a yes/no decision: a sample at the edge of a ball, far from any real data, scores the same as a sample sitting close to a real data point.
 
-This implies that the binary test can be gamed: it can assign a perfect score to two very distinct sets, as long as their samples are sufficiently far apart (see the [pentagon example](#pentagon)).
+This implies that the metric can be gamed: it can assign a perfect score to two very distinct sets (see the [pentagon example](#pentagon)).
 
 </div>
 
