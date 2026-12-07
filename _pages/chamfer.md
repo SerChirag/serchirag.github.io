@@ -246,7 +246,7 @@ These questions grow more pressing as models improve at a remarkable pace. To st
 
 {% include chamfer/pentagon-sim.liquid id="pentagon" caption="<strong>A simple 2D test:</strong> Choose a metric to see how it compares the real and generated samples, step by step." %}
 
-As shown above, existing metrics cannot tell these two visibly distinct sets apart. <button type="button" class="ch-reveal" aria-controls="meme" aria-haspopup="dialog" aria-label="Optional meme" title="Optional meme">🥚</button>
+As shown above, existing metrics cannot tell these two visibly distinct sets apart. <button type="button" class="ch-reveal" aria-controls="meme" aria-haspopup="dialog" aria-label="Optional meme" title="Optional meme">🥚</button>. Here is the roadmap for the blog:
 
 {% include chamfer/meme.liquid id="meme" src="/assets/img/chamfer/meme/same-picture.jpg" width="894" height="1000" alt="Meme: asked to find the differences between five blue squares and six orange dots, popular evaluation metrics reply that they are the same picture." %}
 
