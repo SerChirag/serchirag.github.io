@@ -261,7 +261,7 @@ As shown above, existing metrics cannot tell these two visibly distinct sets apa
 
 ## Background
 
-### Distributional Metrics
+### Distributional Metrics {#distributional}
 
 This family of metrics includes popular metrics like FID <d-cite key="fid"></d-cite>, FD<sub>DINOv2</sub> <d-cite key="dgm-eval"></d-cite>, KID <d-cite key="kid"></d-cite> and CMMD <d-cite key="rethinking-fid"></d-cite>, among others. They reduce the discrepancy between two distributions to a **single symmetric** score.
 
@@ -291,7 +291,7 @@ This can be demonstrated by a practical example too. The illustration below show
 
 {% include chamfer/imm-biggan.liquid id="imm-biggan" caption="<strong>Random samples for four ImageNet classes:</strong> Samples from IMM look more visually diverse, yet FID ranks BigGAN above IMM." %}
 
-### Disentangled Metrics
+### Disentangled Metrics {#disentangled}
 
 To address this limitation, disentangled metrics such as Precision/Recall <d-cite key="improved-pr"></d-cite> and Density/Coverage <d-cite key="density-and-coverage"></d-cite> have been proposed, which report two scores separately: one for fidelity and another for coverage. Although they aim to solve the problem of conflation, the formulation of existing metrics introduces a new set of problems, which makes them <a class="ch-red" href="#issue-inflated-balls">unreliable</a>.
 
@@ -326,7 +326,7 @@ A simple experiment shows this on real images. We take 5K random LAION-5B images
 
 The distorted images are visibly worse, yet existing disentangled metrics barely register this change. As long as distorted samples stay inside the inflated balls, the binary membership test counts them as valid. The complete results can be found in the [paper](https://arxiv.org/pdf/2611.40442).
 
-## Proposed Metric
+## Proposed Metric {#proposed}
 
 We propose a disentangled metric that reports fidelity and coverage separately, without performing a binary membership test on inflated estimated supports. We instead consider using nearest-neighbour search directly across the real and generated sets, giving us a simple distance-based view of both fidelity and coverage.
 
@@ -338,13 +338,13 @@ $$
 
 where $$y_{1}^{*}, \ldots, y_{K}^{*}$$ are the $$K$$ nearest neighbours of $$x$$ in $$Q_m$$, ordered by distance in feature space $$f$$.
 
-### Chamfer-Fidelity
+### Chamfer-Fidelity {#fidelity}
 
 Taking $$P_n$$ to be the generated samples and $$Q_m$$ the real ones, $$d(P_n, Q_m)$$ measures how close generated samples are to real samples. We call it **Chamfer-Fidelity**. The illustration below shows why this works: as the distance of an image from its real nearest neighbour increases, the image looks less realistic.
 
 {% include chamfer/nn-explorer.liquid id="nn-fidelity" direction="fidelity" caption="<strong>Intuition behind Chamfer-Fidelity:</strong> For a <b class='nnx-gen'>generated</b> image, find its nearest neighbours in the <b class='nnx-real'>real</b> set. Generated images are samples from IMM-XL with 8 steps <d-cite key='zhou2025inductive'></d-cite>, and real images are from ImageNet-1K. We use Inception-v3 features to find the nearest neighbours." %}
 
-### Chamfer-Coverage
+### Chamfer-Coverage {#coverage}
 
 Reversing the direction, $$d(Q_m, P_n)$$ measures how well the generated samples cover the real ones. We call it **Chamfer-Coverage**. The illustration below provides the intuition: as the distance of a real image from its generated nearest neighbour increases, it indicates that the generator has missed this mode.
 
@@ -354,7 +354,7 @@ Reversing the direction, $$d(Q_m, P_n)$$ measures how well the generated samples
 Still to write in the Chamfer section: the formulation (just give the formula).
 {% endcomment %}
 
-## Benchmarking Modern Models
+## Benchmarking Modern Models {#benchmarking}
 
 {% include chamfer/ranking-chart.liquid id="ranking" caption="<strong>Fidelity and coverage for class-conditional ImageNet 256:</strong> 100K generated samples vs 100K reference samples, using normalized DINOv2-Giant features. Marker area shows model size. Hover or click a model to see its best and worst samples ranked by Chamfer-Fidelity." %}
 
@@ -362,11 +362,11 @@ Our metric reveals some interesting trends, and overturns a few accepted notions
 
 <div class="ch-finding" markdown="1">
 
-In the last few years, several few-step generative models (like IMM <d-cite key="zhou2025inductive"></d-cite>, iMF <d-cite key="geng2025improved"></d-cite> and Drifting <d-cite key="deng2026generative"></d-cite>) have claimed to match or beat multi-step diffusion models such as DiT <d-cite key="peebles2023scalable"></d-cite>. Those comparisons rested mostly on FID, which, [as we showed](#pentagon), can be gamed. Under our metric, they still lag behind DiT. We explore this qualitatively in the [next section](#qualitative-analysis).
+In the last few years, several few-step generative models (like IMM <d-cite key="zhou2025inductive"></d-cite>, iMF <d-cite key="geng2025improved"></d-cite> and Drifting <d-cite key="deng2026generative"></d-cite>) have claimed to match or beat multi-step diffusion models such as DiT <d-cite key="peebles2023scalable"></d-cite>. Those comparisons rested mostly on FID, which, [as we showed](#pentagon), can be gamed. Under our metric, they still lag behind DiT. We explore this qualitatively in the [next section](#qualitative).
 
 </div>
 
-## Qualitative Analysis
+## Qualitative Analysis {#qualitative}
 
 Chamfer distance is an average of per-sample distances, each measuring how far each image is from the other set.
 
@@ -386,3 +386,5 @@ As a consequence, each image contributes a real-valued distance to the score, wh
 {% comment %}
 Code and a full write-up are coming soon.
 {% endcomment %}
+
+{% include chamfer/heading-links.liquid %}

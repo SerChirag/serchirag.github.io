@@ -1,0 +1,47 @@
+{%- comment -%}
+  A link icon after every section heading (## and ### in the page), so a reader
+  can copy a link straight to that section. Clicking it copies the page URL with
+  the heading's #id, with no animation; right-click "Copy link" works too, since
+  it is a plain link. The icon shows when the heading is hovered or
+  the icon has focus; on touch screens, where there is no hover, it stays faint.
+  The script (assets/js/chamfer/heading-links.js) adds the icons, so the
+  contents sidebar, built from the headings on the server, is not affected.
+  Include it once, anywhere in the page.
+{%- endcomment -%}
+<style>
+  /* !important: the theme sets every d-article link's colour and underline so. */
+  body d-article a.ch-heading-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    margin-left: 0.35em;
+    padding: 0.1em;
+    border: none !important;
+    border-radius: 4px;
+    vertical-align: middle;
+    color: var(--global-text-color-light) !important;
+    text-decoration: none !important;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  body d-article a.ch-heading-link svg {
+    width: 0.75em;
+    height: 0.75em;
+    min-width: 14px;
+    min-height: 14px;
+  }
+  body d-article h2:hover > a.ch-heading-link,
+  body d-article h3:hover > a.ch-heading-link,
+  body d-article a.ch-heading-link:focus-visible {
+    opacity: 1;
+  }
+  body d-article a.ch-heading-link:hover {
+    color: var(--global-theme-color) !important;
+  }
+  @media (hover: none) {
+    body d-article a.ch-heading-link {
+      opacity: 0.45;
+    }
+  }
+</style>
+<script defer src="{{ '/assets/js/chamfer/heading-links.js' | relative_url }}"></script>
